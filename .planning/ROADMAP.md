@@ -6,7 +6,7 @@ Build a full-stack ANPR web application in 4 phases: first laying the Python bac
 
 ## Phases
 
-- [ ] **Phase 1: Backend Core** - Python modules: CSV data, 5-step OpenCV pipeline, EasyOCR, Pandas lookup, challan logic
+- [x] **Phase 1: Backend Core** - Python modules: CSV data, 5-step OpenCV pipeline, EasyOCR, Pandas lookup, challan logic (completed 2026-03-29)
 - [ ] **Phase 2: Flask API Layer** - 4 HTTP routes, CORS, error handling, in-memory session state
 - [ ] **Phase 3: Frontend Scan UI** - Officer login modal, webcam capture, result display, flag alerts
 - [ ] **Phase 4: Challan and Dashboard** - Challan form, printable output, sidebar history, stats dashboard
@@ -28,11 +28,11 @@ Build a full-stack ANPR web application in 4 phases: first laying the Python bac
 **UI hint**: no
 
 Plans:
-- [ ] 01-01: vehicles.csv and challans.csv — mock database with 10+ diverse records
-- [ ] 01-02: processor.py — 5-step OpenCV pipeline with base64 output per step
-- [ ] 01-03: ocr_engine.py — EasyOCR module-level singleton and text extraction
-- [ ] 01-04: database.py — Pandas lookup with 5-flag computation
-- [ ] 01-05: challan.py — sequential ID generation and safe CSV append
+- [x] 01-01: vehicles.csv and challans.csv — mock database with 10+ diverse records
+- [x] 01-02: processor.py — 5-step OpenCV pipeline with base64 output per step
+- [x] 01-03: ocr_engine.py — EasyOCR module-level singleton and text extraction
+- [x] 01-04: database.py — Pandas lookup with 5-flag computation
+- [x] 01-05: challan.py — sequential ID generation and safe CSV append
 
 ### Phase 2: Flask API Layer
 **Goal**: Wire all backend modules into 4 Flask routes with proper error handling, CORS, request validation, and in-memory session tracking — producing a testable HTTP API.
@@ -102,7 +102,7 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Backend Core | 0/5 | Planned    |  |
+| 1. Backend Core | 5/5 | Complete    | 2026-03-29 |
 | 2. Flask API Layer | 0/5 | Not started | - |
 | 3. Frontend Scan UI | 0/5 | Not started | - |
 | 4. Challan and Dashboard | 0/5 | Not started | - |
