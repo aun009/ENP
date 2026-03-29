@@ -10,13 +10,14 @@ const camera = (function() {
         try {
             // Requesting 720p maximum as specified in D-01
             videoStream = await navigator.mediaDevices.getUserMedia({
-                video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "environment" }
+                video: { width: { ideal: 1280 }, height: { ideal: 720 } }
             });
             videoEl.srcObject = videoStream;
             await videoEl.play();
             console.log("Webcam initialized at 720p constraints.");
         } catch (error) {
             console.error("Camera access denied or unavailable: ", error);
+            alert("Warning: Camera access was denied, blocked by browser, or no webcam found.\n\nPlease check permissions or use the 'Upload Manual Fallback' field below.");
             // Non-fatal, fallback upload button handles constraints
         }
     }
