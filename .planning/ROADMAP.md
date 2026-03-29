@@ -103,6 +103,6 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Backend Core | 5/5 | Complete    | 2026-03-29 |
-| 2. Flask API Layer | 0/5 | Not started | - |
+| 2. Flask API Layer | 0/5 | Planned    |  |
 | 3. Frontend Scan UI | 0/5 | Not started | - |
 | 4. Challan and Dashboard | 0/5 | Not started | - |
