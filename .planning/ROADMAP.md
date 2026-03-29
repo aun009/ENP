@@ -7,7 +7,7 @@ Build a full-stack ANPR web application in 4 phases: first laying the Python bac
 ## Phases
 
 - [x] **Phase 1: Backend Core** - Python modules: CSV data, 5-step OpenCV pipeline, EasyOCR, Pandas lookup, challan logic (completed 2026-03-29)
-- [ ] **Phase 2: Flask API Layer** - 4 HTTP routes, CORS, error handling, in-memory session state
+- [x] **Phase 2: Flask API Layer** - 4 HTTP routes, CORS, error handling, in-memory session state (completed 2026-03-29)
 - [ ] **Phase 3: Frontend Scan UI** - Officer login modal, webcam capture, result display, flag alerts
 - [ ] **Phase 4: Challan and Dashboard** - Challan form, printable output, sidebar history, stats dashboard
 
@@ -49,11 +49,11 @@ Plans:
 **UI hint**: no
 
 Plans:
-- [ ] 02-01: app.py setup — Flask init, CORS, payload limit, session history and stats globals
-- [ ] 02-02: POST /api/process-image route — full pipeline orchestration with all error paths
-- [ ] 02-03: POST /api/issue-challan route — validate, call challan module, update stats
-- [ ] 02-04: GET /api/history and GET /api/stats routes
-- [ ] 02-05: requirements.txt with pinned dependencies including numpy==1.26.4
+- [x] 02-01: app.py setup — Flask init, CORS, payload limit, session history and stats globals
+- [x] 02-02: POST /api/process-image route — full pipeline orchestration with all error paths
+- [x] 02-03: POST /api/issue-challan route — validate, call challan module, update stats
+- [x] 02-04: GET /api/history and GET /api/stats routes
+- [x] 02-05: requirements.txt with pinned dependencies including numpy==1.26.4
 
 ### Phase 3: Frontend Scan UI
 **Goal**: Build the complete frontend single-page application — officer login modal with webcam, live camera feed, backend integration, processing visualization, and full result display including owner card, vehicle card, violations table, and flag alerts.
@@ -103,6 +103,6 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Backend Core | 5/5 | Complete    | 2026-03-29 |
-| 2. Flask API Layer | 0/5 | Planned    |  |
+| 2. Flask API Layer | 5/5 | Complete    | 2026-03-29 |
 | 3. Frontend Scan UI | 0/5 | Not started | - |
 | 4. Challan and Dashboard | 0/5 | Not started | - |
