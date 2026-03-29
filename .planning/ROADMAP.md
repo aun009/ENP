@@ -8,7 +8,7 @@ Build a full-stack ANPR web application in 4 phases: first laying the Python bac
 
 - [x] **Phase 1: Backend Core** - Python modules: CSV data, 5-step OpenCV pipeline, EasyOCR, Pandas lookup, challan logic (completed 2026-03-29)
 - [x] **Phase 2: Flask API Layer** - 4 HTTP routes, CORS, error handling, in-memory session state (completed 2026-03-29)
-- [ ] **Phase 3: Frontend Scan UI** - Officer login modal, webcam capture, result display, flag alerts
+- [x] **Phase 3: Frontend Scan UI** - Officer login modal, webcam capture, result display, flag alerts (completed 2026-03-29)
 - [ ] **Phase 4: Challan and Dashboard** - Challan form, printable output, sidebar history, stats dashboard
 
 ## Phase Details
@@ -71,11 +71,11 @@ Plans:
 **UI hint**: yes
 
 Plans:
-- [ ] 03-01: index.html shell and style.css full dark theme design system
-- [ ] 03-02: camera.js — webcam capture, stream management, getUserMedia error handling
-- [ ] 03-03: Officer login modal — DOM validation, photo gate, session start, header population
-- [ ] 03-04: ui.js — render cards, confidence gauge, staggered step animations, flag alerts
-- [ ] 03-05: app.js — API integration, processing spinner, result pipeline, blacklist overlay
+- [x] 03-01: index.html shell and style.css full dark theme design system
+- [x] 03-02: camera.js — webcam capture, stream management, getUserMedia error handling
+- [x] 03-03: Officer login modal — DOM validation, photo gate, session start, header population
+- [x] 03-04: ui.js — render cards, confidence gauge, staggered step animations, flag alerts
+- [x] 03-05: app.js — API integration, processing spinner, result pipeline, blacklist overlay
 
 ### Phase 4: Challan and Dashboard
 **Goal**: Complete the officer workflow — challan issuance form with slide-up panel, printable challan card, session history sidebar, and statistics dashboard tab. Final polish applied throughout.
@@ -104,5 +104,5 @@ Plans:
 |-------|----------------|--------|-----------|
 | 1. Backend Core | 5/5 | Complete    | 2026-03-29 |
 | 2. Flask API Layer | 5/5 | Complete    | 2026-03-29 |
-| 3. Frontend Scan UI | 0/5 | Planned    |  |
+| 3. Frontend Scan UI | 5/5 | Complete    | 2026-03-29 |
 | 4. Challan and Dashboard | 0/5 | Not started | - |
