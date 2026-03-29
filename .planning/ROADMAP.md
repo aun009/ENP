@@ -9,7 +9,7 @@ Build a full-stack ANPR web application in 4 phases: first laying the Python bac
 - [x] **Phase 1: Backend Core** - Python modules: CSV data, 5-step OpenCV pipeline, EasyOCR, Pandas lookup, challan logic (completed 2026-03-29)
 - [x] **Phase 2: Flask API Layer** - 4 HTTP routes, CORS, error handling, in-memory session state (completed 2026-03-29)
 - [x] **Phase 3: Frontend Scan UI** - Officer login modal, webcam capture, result display, flag alerts (completed 2026-03-29)
-- [ ] **Phase 4: Challan and Dashboard** - Challan form, printable output, sidebar history, stats dashboard
+- [x] **Phase 4: Challan and Dashboard** - Challan form, printable output, sidebar history, stats dashboard (completed 2026-03-29)
 
 ## Phase Details
 
@@ -92,11 +92,11 @@ Plans:
 **UI hint**: yes
 
 Plans:
-- [ ] 04-01: Challan slide-up form — 8 violation types, auto-fill fines, POST to backend, success display
-- [ ] 04-02: Printable challan card — #challan-card element, @media print CSS isolation
-- [ ] 04-03: Session history sidebar — addToHistory, slide-in animation, thumbnails, flag pills
-- [ ] 04-04: Statistics dashboard tab — tab switching, counters, CSS bar chart, activity log
-- [ ] 04-05: Final polish — micro-animations, hover states, README with setup instructions
+- [x] 04-01: Challan slide-up form — 8 violation types, auto-fill fines, POST to backend, success display
+- [x] 04-02: Printable challan card — #challan-card element, @media print CSS isolation
+- [x] 04-03: Session history sidebar — addToHistory, slide-in animation, thumbnails, flag pills
+- [x] 04-04: Statistics dashboard tab — tab switching, counters, CSS bar chart, activity log
+- [x] 04-05: Final polish — micro-animations, hover states, README with setup instructions
 
 ## Progress
 
@@ -105,4 +105,4 @@ Plans:
 | 1. Backend Core | 5/5 | Complete    | 2026-03-29 |
 | 2. Flask API Layer | 5/5 | Complete    | 2026-03-29 |
 | 3. Frontend Scan UI | 5/5 | Complete    | 2026-03-29 |
-| 4. Challan and Dashboard | 0/5 | Planned    |  |
+| 4. Challan and Dashboard | 5/5 | Complete    | 2026-03-29 |
