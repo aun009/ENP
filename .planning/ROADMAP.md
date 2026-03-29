@@ -1,172 +1,108 @@
-# ROADMAP — ANPR Blur Image Enhancement in Vehicle Number Plate Recognition
+# Roadmap: Blur Image Enhancement in Vehicle Number Plate Recognition (ANPR)
 
-**Project:** Blur Image Enhancement in Vehicle Number Plate Recognition (ANPR)
-**Milestone:** v1.0 — Full academic demo
-**Granularity:** Coarse (4 phases)
-**Total Requirements:** 66 v1 requirements fully mapped
+## Overview
 
----
+Build a full-stack ANPR web application in 4 phases: first laying the Python backend foundation (CSV data, OpenCV pipeline, EasyOCR, Pandas lookup, challan logic), then wiring it into a Flask HTTP API, then building the complete frontend (officer login, webcam capture, result visualization), and finally completing the officer workflow (challan issuance, printable output, session history, stats dashboard).
 
-## Phase 1 — Backend Core: Data, Pipeline & OCR
+## Phases
 
-**Goal:** Build and validate all Python backend modules in isolation — database, image processing pipeline, OCR engine, and challan logic — so the Flask API layer has fully-tested components to wire up.
+- [ ] **Phase 1: Backend Core** - Python modules: CSV data, 5-step OpenCV pipeline, EasyOCR, Pandas lookup, challan logic
+- [ ] **Phase 2: Flask API Layer** - 4 HTTP routes, CORS, error handling, in-memory session state
+- [ ] **Phase 3: Frontend Scan UI** - Officer login modal, webcam capture, result display, flag alerts
+- [ ] **Phase 4: Challan and Dashboard** - Challan form, printable output, sidebar history, stats dashboard
 
-**Requirements:**
-- INFRA-03, INFRA-04 (vehicles.csv, challans.csv)
-- PIPE-01–08 (full 5-step OpenCV pipeline)
-- OCR-01–04 (EasyOCR singleton + text extraction)
-- DB-01–05 (Pandas lookup + flag computation)
-- CHLN-01–04 (challan ID generation + CSV append)
+## Phase Details
 
-**Plans:**
-1. `vehicles.csv` + `challans.csv` — Create mock database with 10+ records covering all status combinations (valid, expired insurance, expired PUC, repeat offender, blacklisted)
-2. `processor.py` — Implement 5-step OpenCV pipeline: grayscale → denoise → sharpen → CLAHE → Haar Cascade detection; each step returns base64 JPEG; handle empty plate detection gracefully
-3. `ocr_engine.py` — EasyOCR singleton initialized at module level; extract best-confidence result; clean to `[A-Z0-9]`; return `{text, confidence, raw}`
-4. `database.py` — Pandas-based lookup; normalize case/spaces; compute all 5 flags from expiry dates + pending violations count
-5. `challan.py` — Sequential `MH-YYYY-NNNNN` ID generation; safe CSV append with header creation if file missing
+### Phase 1: Backend Core
+**Goal**: Build and validate all Python backend modules in isolation — database, image processing pipeline, OCR engine, and challan logic — so the Flask API layer has fully-tested components to wire up.
+**Depends on**: Nothing (first phase)
+**Requirements**: INFRA-03, INFRA-04, PIPE-01, PIPE-02, PIPE-03, PIPE-04, PIPE-05, PIPE-06, PIPE-07, PIPE-08, OCR-01, OCR-02, OCR-03, OCR-04, DB-01, DB-02, DB-03, DB-04, DB-05, CHLN-01, CHLN-02, CHLN-03, CHLN-04
+**Success Criteria** (what must be TRUE):
+  1. `process_pipeline(image_np)` returns a dict with 5 base64 step images and `plate_crop` (or None if no plate detected)
+  2. `extract_text(plate_crop_np)` returns plate text string and confidence float for a valid plate image
+  3. `lookup("MH 12 AB 1234")` returns full owner/vehicle/flags dict with all 5 computed flags
+  4. `lookup("XX 99 ZZ 0000")` returns `None` (not found path works cleanly)
+  5. `issue_challan({...})` appends a row to `challans.csv` and returns a valid `MH-YYYY-NNNNN` challan ID
+  6. `vehicles.csv` has 10+ records covering: clean, expired insurance, expired PUC, repeat offender (3+ pending), and blacklisted
+**Plans**: 5 plans
+**UI hint**: no
 
-**Success Criteria:**
-1. `process_pipeline(image_np)` returns dict with 5 base64 step images and `plate_crop` (or None)
-2. `extract_text(plate_crop_np)` returns plate text string and confidence float for a valid plate image
-3. `lookup("MH 12 AB 1234")` returns full owner/vehicle/flags dict
-4. `lookup("XX 99 ZZ 0000")` returns `None` (not found)
-5. `issue_challan({...})` writes a row to `challans.csv` and returns a valid `MH-YYYY-NNNNN` ID
-6. All 10+ `vehicles.csv` records cover at least: 1 clean, 1 expired insurance, 1 expired PUC, 1 repeat offender, 1 blacklisted
+Plans:
+- [ ] 01-01: vehicles.csv and challans.csv — mock database with 10+ diverse records
+- [ ] 01-02: processor.py — 5-step OpenCV pipeline with base64 output per step
+- [ ] 01-03: ocr_engine.py — EasyOCR module-level singleton and text extraction
+- [ ] 01-04: database.py — Pandas lookup with 5-flag computation
+- [ ] 01-05: challan.py — sequential ID generation and safe CSV append
 
-**UI Hint:** no
+### Phase 2: Flask API Layer
+**Goal**: Wire all backend modules into 4 Flask routes with proper error handling, CORS, request validation, and in-memory session tracking — producing a testable HTTP API.
+**Depends on**: Phase 1
+**Requirements**: INFRA-01, INFRA-02, PIPE-01, HIST-01, HIST-02, STAT-01
+**Success Criteria** (what must be TRUE):
+  1. POST to `/api/process-image` with a valid base64 image returns JSON with `success: true` and all 5 step images
+  2. Sending a malformed or empty image returns `{"success": false, "error": "..."}` — no 500 crash
+  3. GET `/api/history` returns `{"scans": []}` initially and populates correctly after POST calls
+  4. GET `/api/stats` returns all 6 stat fields (total_scans, violations_issued, expired_docs_found, blacklisted_found, clean_records, top_violation)
+  5. No CORS errors when called from `fetch()` in a browser on a different origin
+  6. POST `/api/issue-challan` returns `{"success": true, "challan_id": "MH-YYYY-NNNNN"}`
+**Plans**: 5 plans
+**UI hint**: no
 
----
+Plans:
+- [ ] 02-01: app.py setup — Flask init, CORS, payload limit, session history and stats globals
+- [ ] 02-02: POST /api/process-image route — full pipeline orchestration with all error paths
+- [ ] 02-03: POST /api/issue-challan route — validate, call challan module, update stats
+- [ ] 02-04: GET /api/history and GET /api/stats routes
+- [ ] 02-05: requirements.txt with pinned dependencies including numpy==1.26.4
 
-## Phase 2 — Flask API Layer
+### Phase 3: Frontend Scan UI
+**Goal**: Build the complete frontend single-page application — officer login modal with webcam, live camera feed, backend integration, processing visualization, and full result display including owner card, vehicle card, violations table, and flag alerts.
+**Depends on**: Phase 2
+**Requirements**: OFCR-01, OFCR-02, OFCR-03, OFCR-04, OFCR-05, CAM-01, CAM-02, CAM-03, CAM-04, VIZ-01, VIZ-02, VIZ-03, VIZ-04, CONF-01, CONF-02, CARD-01, CARD-02, CARD-03, CARD-04, CARD-05, CARD-06, VIOL-01, VIOL-02, FLAG-01, FLAG-02, FLAG-03, FLAG-04, FLAG-05, UX-01, UX-02, UX-03
+**Success Criteria** (what must be TRUE):
+  1. Officer login modal appears on load and cannot be dismissed without all fields filled and photo captured
+  2. After login, officer avatar, name, and badge appear in header for the session
+  3. Webcam preview starts; clicking Capture sends base64 to backend and renders all results (steps, plate, owner, vehicle, violations, flags)
+  4. File upload fallback works when camera is blocked or permission denied
+  5. 5 step images animate with 500ms stagger; active step glows blue; completed steps show green checkmark
+  6. Expired docs show red badges; blacklisted vehicle triggers full-screen red overlay
+  7. Vehicle not found in DB shows a styled empty state (no blank areas)
+**Plans**: 5 plans
+**UI hint**: yes
 
-**Goal:** Wire all backend modules into 4 Flask routes with proper error handling, CORS, request validation, and in-memory session tracking — producing a testable HTTP API.
+Plans:
+- [ ] 03-01: index.html shell and style.css full dark theme design system
+- [ ] 03-02: camera.js — webcam capture, stream management, getUserMedia error handling
+- [ ] 03-03: Officer login modal — DOM validation, photo gate, session start, header population
+- [ ] 03-04: ui.js — render cards, confidence gauge, staggered step animations, flag alerts
+- [ ] 03-05: app.js — API integration, processing spinner, result pipeline, blacklist overlay
 
-**Requirements:**
-- INFRA-01, INFRA-02 (Flask + CORS)
-- PIPE-01 (POST /api/process-image route)
-- HIST-01, HIST-02 (GET /api/history)
-- STAT-01 (GET /api/stats)
-- Full error handling for all edge cases (bad image, no plate, not in DB)
+### Phase 4: Challan and Dashboard
+**Goal**: Complete the officer workflow — challan issuance form with slide-up panel, printable challan card, session history sidebar, and statistics dashboard tab. Final polish applied throughout.
+**Depends on**: Phase 3
+**Requirements**: FORM-01, FORM-02, FORM-03, FORM-04, FORM-05, PRNT-01, PRNT-02, PRNT-03, SIDE-01, SIDE-02, SIDE-03, DASH-01, DASH-02, DASH-03, DASH-04
+**Success Criteria** (what must be TRUE):
+  1. Issue Challan button opens slide-up panel; selecting violation type auto-fills fine amount from 8 preset violations
+  2. Confirming issue calls backend and shows success card with challan ID
+  3. Print Challan triggers window.print() with only the challan card visible (everything else hidden)
+  4. Each completed scan adds an entry to the sidebar within 100ms; entries animate from left
+  5. Stats dashboard tab shows live-updating counters matching scans and challans issued in session
+  6. Violations bar chart updates after each scan
+**Plans**: 5 plans
+**UI hint**: yes
 
-**Plans:**
-1. `app.py` setup — Flask init, CORS, MAX_CONTENT_LENGTH=16MB, module-level SCAN_HISTORY list and SESSION_STATS dict, import all backend modules
-2. `POST /api/process-image` route — decode base64 (strip prefix), call pipeline, call OCR, call DB lookup, build and return full JSON response; handle all failure paths
-3. `POST /api/issue-challan` route — validate request body, call challan module, update SESSION_STATS, return challan_id
-4. `GET /api/history` and `GET /api/stats` routes — return SCAN_HISTORY and SESSION_STATS as JSON
-5. `requirements.txt` — pin all dependencies including `numpy==1.26.4`
+Plans:
+- [ ] 04-01: Challan slide-up form — 8 violation types, auto-fill fines, POST to backend, success display
+- [ ] 04-02: Printable challan card — #challan-card element, @media print CSS isolation
+- [ ] 04-03: Session history sidebar — addToHistory, slide-in animation, thumbnails, flag pills
+- [ ] 04-04: Statistics dashboard tab — tab switching, counters, CSS bar chart, activity log
+- [ ] 04-05: Final polish — micro-animations, hover states, README with setup instructions
 
-**Success Criteria:**
-1. `curl -X POST localhost:5000/api/process-image -H "Content-Type: application/json" -d '{"image":"<valid base64>"}' ` returns JSON with `success: true` and all 5 step images
-2. Sending an invalid image returns `{"success": false, "error": "..."}` (no 500 crash)
-3. `GET /api/history` returns `{"scans": []}` initially, then populated entries after POST calls
-4. `GET /api/stats` returns all 6 stat fields
-5. No CORS errors when called from `fetch()` in a browser (test in browser console)
-6. `POST /api/issue-challan` returns `{"success": true, "challan_id": "MH-YYYY-NNNNN"}`
+## Progress
 
-**UI Hint:** no
-
----
-
-## Phase 3 — Frontend: Officer Login, Camera, Scan UI & Results
-
-**Goal:** Build the complete frontend single-page application — officer login modal with webcam, live camera feed, backend integration, processing visualization, and full result display (owner card, vehicle card, violations table, flag alerts).
-
-**Requirements:**
-- OFCR-01–05 (officer login modal + webcam photo + header)
-- CAM-01–04 (webcam capture + file upload fallback)
-- VIZ-01–04 (processing spinner, 5-step card animation)
-- CONF-01–02 (confidence gauge)
-- CARD-01–06 (owner + vehicle cards)
-- VIOL-01–02 (violations table)
-- FLAG-01–05 (flag badge + blacklist overlay)
-- UX-01–03 (dark theme, Google Fonts, no empty cards)
-
-**Plans:**
-1. `index.html` shell + `style.css` full design system — HTML structure (header, sidebar, main tabs, modal), CSS custom properties (all color tokens), Inter + Roboto Mono fonts, responsive grid layout
-2. `camera.js` — officer photo webcam capture; vehicle scan webcam capture; stream start/stop; getUserMedia error handling + file upload fallback reveal
-3. Officer login modal — DOM validation (Start Session disabled until photo captured); store officer info in module variables; populate header avatar + name + badge after login
-4. `ui.js` DOM helpers + result rendering — `renderPlateResult()`, `renderOwnerCard()`, `renderVehicleCard()`, `renderViolationsTable()`, `renderFlags()`, confidence gauge (CSS conic-gradient), staggered step cards
-5. `app.js` API integration — `processImage()` fetch call; `showProcessingUI()` spinner; `animateSteps()` 500ms stagger; blacklist full-screen overlay; add scan to SCAN_HISTORY display; manual plate entry fallback
-
-**Success Criteria:**
-1. Officer login modal appears on load and cannot be dismissed without completing all fields + photo
-2. After login, officer avatar, name and badge appear in the header
-3. Webcam preview starts; clicking Capture sends a base64 frame to the backend and renders all results
-4. File upload fallback works when camera is blocked
-5. 5 step images animate in with 500ms stagger; active step glows blue; completed steps show ✅
-6. Confidence gauge is green/yellow/red based on OCR confidence value
-7. Owner card shows photo, name, age, address, license — vehicle card shows make/model/insurance/PUC status
-8. Expired docs show red ❌ badges; blacklisted vehicle shows full-screen red overlay
-9. "Vehicle Not Found" state shows when DB returns null
-
-**UI Hint:** yes
-
----
-
-## Phase 4 — Challan Issuance, Print, Sidebar History & Stats Dashboard
-
-**Goal:** Complete the officer workflow — challan issuance form with slide-up panel, printable challan card, session history sidebar, and statistics dashboard tab. Final polish (animations, transitions) applied throughout.
-
-**Requirements:**
-- FORM-01–05 (challan issuance slide-up form)
-- PRNT-01–03 (printable challan card)
-- SIDE-01–03 (sidebar history with slide-in animation)
-- DASH-01–04 (stats dashboard tab)
-- UX-03 (no empty states anywhere)
-
-**Plans:**
-1. Challan form panel — slide-up CSS animation triggered by "Issue Challan" button; 8-item violation dropdown with auto-fill fines; notes textarea; Confirm/Cancel; POST to `/api/issue-challan`; show challan ID on success
-2. Printable challan card — `#challan-card` DOM element populated after issuance; `@media print` CSS isolation; Maharashtra Traffic Police formatted layout with all required fields
-3. Session history sidebar — `addToHistory()` function; slide-in animation; thumbnail, plate, timestamp, flag pills; scan number counter
-4. Statistics dashboard tab — tab switching between Scan and Stats views; stats bar with 5 counters; CSS bar chart for violations by type; timestamped activity log; update counters after each scan/challan
-5. Final polish — micro-animations throughout (hover states, transitions); plate text "draw-in" animation; README.md with setup instructions including Haar XML download URL
-
-**Success Criteria:**
-1. "Issue Challan" button opens a slide-up panel; selecting violation type auto-fills the fine amount
-2. Confirming issue calls `/api/issue-challan` and shows a success card with challan ID
-3. "Print Challan" triggers `window.print()` with only the challan card visible
-4. Each scan adds an entry to the sidebar within 100ms of result render; entries animate from left
-5. Stats dashboard tab shows live-updating counters matching the scans and challans issued in the session
-6. Violations bar chart updates after each scan
-7. All interactive elements have smooth hover/transition states (no abrupt jumps)
-8. Running `python app.py` and opening `index.html` produces a fully working demo with no console errors
-
----
-
-## Requirement Traceability (Final)
-
-| Requirement | Phase |
-|---|---|
-| INFRA-01, INFRA-02 | Phase 2 |
-| INFRA-03, INFRA-04 | Phase 1 |
-| PIPE-01–08 | Phase 1 |
-| OCR-01–04 | Phase 1 |
-| DB-01–05 | Phase 1 |
-| CHLN-01–04 | Phase 2 |
-| HIST-01–02 | Phase 2 |
-| STAT-01 | Phase 2 |
-| OFCR-01–05 | Phase 3 |
-| CAM-01–04 | Phase 3 |
-| VIZ-01–04 | Phase 3 |
-| CONF-01–02 | Phase 3 |
-| CARD-01–06 | Phase 3 |
-| VIOL-01–02 | Phase 3 |
-| FLAG-01–05 | Phase 3 |
-| FORM-01–05 | Phase 4 |
-| PRNT-01–03 | Phase 4 |
-| SIDE-01–03 | Phase 4 |
-| DASH-01–04 | Phase 4 |
-| UX-01–03 | Phase 3–4 |
-
-**Coverage:** 66 / 66 v1 requirements mapped ✓
-
----
-
-## Phase Summary
-
-| # | Phase | Goal | Requirements | Plans |
-|---|---|---|---|---|
-| 1 | Backend Core | Python modules: data, pipeline, OCR, challan | INFRA-03/04, PIPE-01–08, OCR-01–04, DB-01–05, CHLN-01–04 | 5 |
-| 2 | Flask API Layer | 4 HTTP routes, CORS, error handling, session state | INFRA-01/02, HIST-01–02, STAT-01 | 5 |
-| 3 | Frontend: Scan UI | Officer login, webcam, results display, flags | OFCR-01–05, CAM-01–04, VIZ-01–04, CONF-01–02, CARD-01–06, VIOL-01–02, FLAG-01–05, UX-01–03 | 5 |
-| 4 | Challan & Dashboard | Challan form, print, sidebar history, stats | FORM-01–05, PRNT-01–03, SIDE-01–03, DASH-01–04 | 5 |
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Backend Core | 0/5 | Not started | - |
+| 2. Flask API Layer | 0/5 | Not started | - |
+| 3. Frontend Scan UI | 0/5 | Not started | - |
+| 4. Challan and Dashboard | 0/5 | Not started | - |
