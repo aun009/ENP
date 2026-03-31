@@ -191,11 +191,10 @@ def _detect_plate_hsv(clahe_gray: np.ndarray, original_bgr: np.ndarray, detected
     return None, None, detected_color
 
 
-def _detect_plate_contours(clahe_gray: np.ndarray, detected_color: np.ndarray):
+def _detect_plate_contours(clahe_gray: np.ndarray, detected_color: np.ndarray, original_bgr: np.ndarray = None):
     """
     Classic OpenCV Edge & Contour Plate Locator.
-    Finds sharp rectangular regions with Indian plate aspect ratios.
-    Extremely fast, pure CPU, and avoids YOLO cropping the scooter body.
+    Returns (gray_crop, color_crop, annotated).
     """
     # 1. Edge detection
     edges = cv2.Canny(clahe_gray, 50, 150)
@@ -218,15 +217,20 @@ def _detect_plate_contours(clahe_gray: np.ndarray, detected_color: np.ndarray):
                 cv2.putText(detected_color, "CONTOUR", (x, max(0, y - 8)),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
                 print(f"[DETECTOR] Contour plate crop: ({x},{y}) w={w} h={h} AR={aspect_ratio:.2f}")
-                color_crop = cv2.cvtColor(clahe_gray[y:y+h, x:x+w], cv2.COLOR_GRAY2BGR)
-                return clahe_gray[y:y+h, x:x+w], color_crop, detected_color
+                gray_crop  = clahe_gray[y:y+h, x:x+w]
+                # Use original color image if available; else fall back to CLAHE gray-as-BGR
+                if original_bgr is not None:
+                    color_crop = original_bgr[y:y+h, x:x+w]
+                else:
+                    color_crop = cv2.cvtColor(gray_crop, cv2.COLOR_GRAY2BGR)
+                return gray_crop, color_crop, detected_color
 
     print("[DETECTOR] Contour search missed.")
     return None, None, detected_color
 
 
-def _detect_plate_haar(clahe_gray: np.ndarray, detected_color: np.ndarray):
-    """Haar cascade fallback. Returns (plate_crop_gray, annotated_bgr)."""
+def _detect_plate_haar(clahe_gray: np.ndarray, detected_color: np.ndarray, original_bgr: np.ndarray = None):
+    """Haar cascade fallback. Returns (gray_crop, color_crop, annotated)."""
     cascade_path = os.path.join(os.path.dirname(__file__), 'models', 'haarcascade_russian_plate_number.xml')
     try:
         cascade = cv2.CascadeClassifier(cascade_path)
@@ -241,8 +245,12 @@ def _detect_plate_haar(clahe_gray: np.ndarray, detected_color: np.ndarray):
         x, y, w, h = plates[0]
         cv2.rectangle(detected_color, (x, y), (x+w, y+h), (0, 200, 255), 2)
         print(f"[DETECTOR] Haar plate crop: ({x},{y}) w={w} h={h}")
-        color_crop = cv2.cvtColor(clahe_gray[y:y+h, x:x+w], cv2.COLOR_GRAY2BGR)
-        return clahe_gray[y:y+h, x:x+w], color_crop, detected_color
+        gray_crop = clahe_gray[y:y+h, x:x+w]
+        if original_bgr is not None:
+            color_crop = original_bgr[y:y+h, x:x+w]
+        else:
+            color_crop = cv2.cvtColor(gray_crop, cv2.COLOR_GRAY2BGR)
+        return gray_crop, color_crop, detected_color
 
     print("[DETECTOR] Haar cascade missed.")
     return None, None, detected_color
@@ -293,11 +301,11 @@ def process_pipeline(image_np: np.ndarray) -> dict:
 
     # Step 5C: Contour Refining
     if plate_crop is None:
-        plate_crop, plate_crop_color, detected_color = _detect_plate_contours(clahe_img, detected_color)
+        plate_crop, plate_crop_color, detected_color = _detect_plate_contours(clahe_img, detected_color, image_np)
 
     # Step 5D: Haar cascade
     if plate_crop is None:
-        plate_crop, plate_crop_color, detected_color = _detect_plate_haar(clahe_img, detected_color)
+        plate_crop, plate_crop_color, detected_color = _detect_plate_haar(clahe_img, detected_color, image_np)
 
     # Final fallback: full enhanced image
     if plate_crop is None:

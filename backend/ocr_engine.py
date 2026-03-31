@@ -315,8 +315,10 @@ def _run_ocr_on(img_np: np.ndarray, label: str) -> tuple:
     if not results:
         return '', 0.0
 
-    # Sort spatially: top→bottom, left→right
-    results_sorted = sorted(results, key=lambda r: (r[0][0][1], r[0][0][0]))
+    # Sort by X-center of each bounding box — gives correct L→R reading order
+    # on single-line plates even when slightly tilted. The old (Y, X) sort treated
+    # tiny tilt as multi-line text, producing scrambled output like 'EE0MH20'.
+    results_sorted = sorted(results, key=lambda r: (r[0][0][0] + r[0][2][0]) / 2)
     joined_raw = ' '.join(r[1] for r in results_sorted)
     avg_conf   = sum(r[2] for r in results_sorted) / len(results_sorted)
 
