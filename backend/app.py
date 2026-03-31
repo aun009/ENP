@@ -99,9 +99,11 @@ def process_image():
                 thin_kernel = _np.ones((2, 2), _np.uint8)
                 clean_bw = _cv2.dilate(clean_bw, thin_kernel, iterations=1)
 
-                # 5. Shave 10px black border — removes frame EasyOCR read as I/R/H
+                # 5. Shave the black frame — AGGRESSIVE shave tuned for 132px tall output.
+                #    Top shadow (bumper/frame) takes ~25px; bottom ~20px; sides ~15px.
+                #    10px was not enough — top bar was still touching M → read as H.
                 h, w = clean_bw.shape
-                clean_bw = clean_bw[10:h-10, 10:w-10]
+                clean_bw = clean_bw[25:h-20, 15:w-15]
 
                 # 6. Add 20px white "quiet zone" padding — EasyOCR needs blank margin
                 #    around characters to trace full curves (bottom of 3 was truncated
