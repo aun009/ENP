@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 # Paste your free PlateRecognizer API token here
-API_TOKEN = 'YOUR_API_TOKEN_HERE' 
+API_TOKEN = '4ab2ab7cf76fbf1d847596c4013ae6f8d6c16444' 
 
 def read_plate_cloud(img_np: np.ndarray):
     """

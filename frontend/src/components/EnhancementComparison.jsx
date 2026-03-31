@@ -21,6 +21,7 @@ function ConfBadge({ label, confidence }) {
   );
 }
 
+
 // Single image panel with numbered label
 function Panel({ num, title, imageSrc, imageAlt, children, unavailable }) {
   return (
@@ -36,7 +37,7 @@ function Panel({ num, title, imageSrc, imageAlt, children, unavailable }) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-2 text-center"
             style={{ background: 'rgba(15,23,42,0.95)' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="1.5">
-              <circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>
+              <circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" />
             </svg>
             <p className="text-[8px] uppercase tracking-widest" style={{ color: '#64748b' }}>
               AI Model Not Installed
@@ -108,8 +109,8 @@ export default function EnhancementComparison({ result, capturedImage }) {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2 flex-wrap">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" strokeWidth="2">
-            <rect x="2" y="3" width="20" height="14" rx="2"/>
-            <path d="M8 21h8M12 17v4"/>
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <path d="M8 21h8M12 17v4" />
           </svg>
           <p className="text-[10px] font-bold uppercase tracking-widest text-white">
             Enhancement Comparison
@@ -196,7 +197,7 @@ export default function EnhancementComparison({ result, capturedImage }) {
                 style={{ background: 'var(--cyan)', boxShadow: '0 0 12px rgba(0,212,255,0.9)' }}
               >
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#000" strokeWidth="3">
-                  <path d="M8 3 3 12l5 9M16 3l5 9-5 9"/>
+                  <path d="M8 3 3 12l5 9M16 3l5 9-5 9" />
                 </svg>
               </div>
             </div>
