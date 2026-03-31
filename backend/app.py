@@ -59,7 +59,10 @@ def process_image():
 
         # ── AI Enhancement (Phase 5) ──────────────────────────────────────────
         plate_crop = pipeline_result['plate_crop']
-        enhanced_crop = enhancer.enhance_plate(plate_crop)
+        # Use the REAL COLOR crop for FSRCNN — the model is trained on BGR color images.
+        # Passing grayscale-converted-to-BGR (monotone) causes the 'deep-fried' artifact.
+        plate_crop_color = pipeline_result.get('plate_crop_color', plate_crop)
+        enhanced_crop = enhancer.enhance_plate(plate_crop_color)
         ai_ocr_result = None
         enhanced_plate_b64 = None
 

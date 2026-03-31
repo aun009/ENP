@@ -52,6 +52,15 @@ def enhance_plate(plate_crop_np: np.ndarray) -> np.ndarray:
     else:
         bgr = plate_crop_np.copy()
 
+    # ── Monotone guard ────────────────────────────────────────────────────────
+    # If all 3 BGR channels are identical (grayscale disguised as color),
+    # FSRCNN hallucinates badly. Degrade gracefully instead of mangling digits.
+    if len(bgr.shape) == 3:
+        b, g, r = bgr[:, :, 0], bgr[:, :, 1], bgr[:, :, 2]
+        if np.array_equal(b, g) and np.array_equal(g, r):
+            print("[ENHANCER] Input is monotone BGR (grayscale passed as color) — skipping SR to avoid artifacts")
+            return bgr
+
     if not _SR_AVAILABLE or _SR_MODEL is None:
         # Graceful degradation: return original as BGR, no crash
         return bgr

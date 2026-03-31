@@ -65,22 +65,22 @@ def _detect_plate_yolo(clahe_bgr: np.ndarray):
         plate_h, plate_w = clahe_bgr.shape[:2]
 
         # --- Plate Refiner ---
-        # If YOLO gave us a big box (likely full-car from generic model),
-        # run HSV inside that crop to find the actual white/yellow plate.
         box_area_ratio = ((x2 - x1) * (y2 - y1)) / max(plate_h * plate_w, 1)
         refined = _refine_crop_to_plate(raw_crop_bgr)
         if refined is not None:
             crop_gray = cv2.cvtColor(refined, cv2.COLOR_BGR2GRAY)
+            crop_color = refined                         # ← real BGR color crop
             rh, rw = refined.shape[:2]
             print(f"[DETECTOR] YOLO→refined crop: {crop_w}x{crop_h} → {rw}x{rh} (area ratio {box_area_ratio:.2f})")
         else:
-            crop_gray = cv2.cvtColor(raw_crop_bgr, cv2.COLOR_BGR2GRAY)
+            crop_gray  = cv2.cvtColor(raw_crop_bgr, cv2.COLOR_BGR2GRAY)
+            crop_color = raw_crop_bgr                   # ← real BGR color crop
             print(f"[DETECTOR] YOLO crop: ({x1},{y1})→({x2},{y2}), conf={best_conf:.2f} [no refinement]")
 
-        return crop_gray, annotated
+        return crop_gray, crop_color, annotated
 
     print("[DETECTOR] YOLO found no confident objects.")
-    return None, annotated
+    return None, None, annotated
 
 
 def _refine_crop_to_plate(crop_bgr: np.ndarray):
@@ -173,10 +173,11 @@ def _detect_plate_hsv(clahe_gray: np.ndarray, original_bgr: np.ndarray, detected
             cv2.putText(detected_color, "COLOR", (x1, max(0, y1 - 8)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
             print(f"[DETECTOR] HSV Color crop: ({x1},{y1}) w={x2-x1} h={y2-y1} AR={aspect_ratio:.2f}")
-            return clahe_gray[y1:y2, x1:x2], detected_color
+            color_crop = original_bgr[y1:y2, x1:x2]  # real BGR
+            return clahe_gray[y1:y2, x1:x2], color_crop, detected_color
 
     print("[DETECTOR] HSV color search missed.")
-    return None, detected_color
+    return None, None, detected_color
 
 
 def _detect_plate_contours(clahe_gray: np.ndarray, detected_color: np.ndarray):
@@ -206,10 +207,11 @@ def _detect_plate_contours(clahe_gray: np.ndarray, detected_color: np.ndarray):
                 cv2.putText(detected_color, "CONTOUR", (x, max(0, y - 8)),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
                 print(f"[DETECTOR] Contour plate crop: ({x},{y}) w={w} h={h} AR={aspect_ratio:.2f}")
-                return clahe_gray[y:y+h, x:x+w], detected_color
+                color_crop = cv2.cvtColor(clahe_gray[y:y+h, x:x+w], cv2.COLOR_GRAY2BGR)
+                return clahe_gray[y:y+h, x:x+w], color_crop, detected_color
 
     print("[DETECTOR] Contour search missed.")
-    return None, detected_color
+    return None, None, detected_color
 
 
 def _detect_plate_haar(clahe_gray: np.ndarray, detected_color: np.ndarray):
@@ -228,10 +230,11 @@ def _detect_plate_haar(clahe_gray: np.ndarray, detected_color: np.ndarray):
         x, y, w, h = plates[0]
         cv2.rectangle(detected_color, (x, y), (x+w, y+h), (0, 200, 255), 2)
         print(f"[DETECTOR] Haar plate crop: ({x},{y}) w={w} h={h}")
-        return clahe_gray[y:y+h, x:x+w], detected_color
+        color_crop = cv2.cvtColor(clahe_gray[y:y+h, x:x+w], cv2.COLOR_GRAY2BGR)
+        return clahe_gray[y:y+h, x:x+w], color_crop, detected_color
 
     print("[DETECTOR] Haar cascade missed.")
-    return None, detected_color
+    return None, None, detected_color
 
 
 def process_pipeline(image_np: np.ndarray) -> dict:
@@ -264,29 +267,31 @@ def process_pipeline(image_np: np.ndarray) -> dict:
     clahe_img = clahe_obj.apply(sharpened)
 
     # ── Step 5: Plate Detection ──────────────────────────────────────────────
-    # Convert CLAHE gray back to BGR for YOLO processing
-    clahe_bgr     = cv2.cvtColor(clahe_img, cv2.COLOR_GRAY2BGR)
+    clahe_bgr      = cv2.cvtColor(clahe_img, cv2.COLOR_GRAY2BGR)
     detected_color = clahe_bgr.copy()
-    plate_crop     = None
+    plate_crop       = None
+    plate_crop_color = None   # real BGR crop — fed to FSRCNN enhancer
 
-    # Step 5A: Neural Net Localization (Stealth Mode)
+    # Step 5A: Neural Net Localization
     if USE_YOLO:
-        plate_crop, detected_color = _detect_plate_yolo(clahe_bgr)
-        
-    # Step 5B: Pure Color Segmentation (Best for Indian white/yellow plates)
-    if plate_crop is None:
-        plate_crop, detected_color = _detect_plate_hsv(clahe_img, image_np, detected_color)
-    # Step 5C: OpenCV Contour Refining
-    if plate_crop is None:
-        plate_crop, detected_color = _detect_plate_contours(clahe_img, detected_color)
-    
-    # Step 5D: Fallback: Haar cascade
-    if plate_crop is None:
-        plate_crop, detected_color = _detect_plate_haar(clahe_img, detected_color)
+        plate_crop, plate_crop_color, detected_color = _detect_plate_yolo(clahe_bgr)
 
-    # If Haar didn't find a plate crop, fall back to full enhanced image
+    # Step 5B: HSV Color Segmentation
     if plate_crop is None:
-        plate_crop = clahe_img
+        plate_crop, plate_crop_color, detected_color = _detect_plate_hsv(clahe_img, image_np, detected_color)
+
+    # Step 5C: Contour Refining
+    if plate_crop is None:
+        plate_crop, plate_crop_color, detected_color = _detect_plate_contours(clahe_img, detected_color)
+
+    # Step 5D: Haar cascade
+    if plate_crop is None:
+        plate_crop, plate_crop_color, detected_color = _detect_plate_haar(clahe_img, detected_color)
+
+    # Final fallback: full enhanced image
+    if plate_crop is None:
+        plate_crop       = clahe_img
+        plate_crop_color = clahe_bgr
         print("[PROCESSOR] All detectors missed — passing full CLAHE image to OCR.")
 
     return {
@@ -297,7 +302,7 @@ def process_pipeline(image_np: np.ndarray) -> dict:
             "clahe":          encode_image(clahe_img),
             "plate_detected": encode_image(detected_color)
         },
-        # Always also include full image — ocr_engine will pick the best result
-        "plate_crop":      plate_crop,
-        "full_clahe":      clahe_img
+        "plate_crop":       plate_crop,        # grayscale — for standard OCR
+        "plate_crop_color": plate_crop_color,  # BGR color — for FSRCNN enhancer
+        "full_clahe":       clahe_img
     }
