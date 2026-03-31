@@ -90,24 +90,17 @@ def process_image():
                     51, 2
                 )
 
-                # 3. MORPH_CLOSE: removes stray black pixels on white background.
-                kernel = _np.ones((5, 5), _np.uint8)
+                # 3. Gentle Noise Cleanup (Reduced to 3x3 so we don't break the 'M')
+                kernel = _np.ones((3, 3), _np.uint8)
                 clean_bw = _cv2.morphologyEx(enhanced_bw, _cv2.MORPH_CLOSE, kernel, iterations=1)
 
-                # 4. Dilate GENTLY (2×2) to thin strokes — disconnects stray pixels from
-                #    digit curves. 3×3 was too aggressive (H→HH, 3→2 confusion).
-                thin_kernel = _np.ones((2, 2), _np.uint8)
-                clean_bw = _cv2.dilate(clean_bw, thin_kernel, iterations=1)
-
-                # 5. Shave the black frame — AGGRESSIVE shave tuned for 132px tall output.
-                #    Top shadow (bumper/frame) takes ~25px; bottom ~20px; sides ~15px.
-                #    10px was not enough — top bar was still touching M → read as H.
+                # 4. Fix the Shave Math!
+                # The width is already tight, so we only shave 2px off the sides to save the M and 3.
+                # We aggressively shave 30px off the top and 25px off the bottom to kill the black lines.
                 h, w = clean_bw.shape
-                clean_bw = clean_bw[25:h-20, 15:w-15]
+                clean_bw = clean_bw[30:h-25, 2:w-2]
 
-                # 6. Add 20px white "quiet zone" padding — EasyOCR needs blank margin
-                #    around characters to trace full curves (bottom of 3 was truncated
-                #    making it read as 2; now it has breathing room to stay open).
+                # 5. Add 20px white "quiet zone" padding
                 clean_bw = _cv2.copyMakeBorder(
                     clean_bw, 20, 20, 20, 20,
                     _cv2.BORDER_CONSTANT, value=255
