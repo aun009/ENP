@@ -67,26 +67,38 @@ def process_image():
         enhanced_plate_b64 = None
 
         try:
-            enhanced_plate_b64 = processor.encode_image(enhanced_crop)
+            enhanced_plate_b64 = processor.encode_image(enhanced_crop)  # colour fallback
         except Exception as enc_err:
             print(f"[APP] Failed to encode enhanced plate: {enc_err}")
 
         # Only run AI OCR if SR model is actually active
         if enhancer.is_available():
             try:
-                # Enhanced crop is BGR. Convert → gray → Otsu B&W before OCR.
-                # Even after denoising, residual chroma fools EasyOCR into
-                # reading H as P etc. Pure B&W eliminates all color artifacts.
                 import cv2 as _cv2
+
+                # 1. Convert FSRCNN output to grayscale
                 enhanced_gray = _cv2.cvtColor(enhanced_crop, _cv2.COLOR_BGR2GRAY)
-                _, enhanced_bw = _cv2.threshold(
-                    enhanced_gray, 0, 255,
-                    _cv2.THRESH_BINARY + _cv2.THRESH_OTSU
+
+                # 2. Adaptive Gaussian Threshold — keeps digit strokes thin.
+                #    Otsu (global) fills the holes in 9/4/3, turning them into 0s.
+                #    Adaptive uses local 31×31 windows so digit interiors stay open.
+                enhanced_bw = _cv2.adaptiveThreshold(
+                    enhanced_gray, 255,
+                    _cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                    _cv2.THRESH_BINARY,
+                    31, 2   # blockSize=31, C=2
                 )
+
+                # 3. Send the crisp B&W image to Panel 3 (not the colour version)
+                enhanced_plate_b64 = processor.encode_image(enhanced_bw)
+
+                # 4. AI OCR on the same B&W image
                 ai_ocr_result = ocr_engine.extract_text(enhanced_bw)
                 print(f"[APP] AI OCR: '{ai_ocr_result.get('text')}' ({ai_ocr_result.get('confidence')}%)")
+
             except Exception as ai_err:
-                print(f"[APP] AI OCR failed: {ai_err}")
+                print(f"[APP] AI processing failed: {ai_err}")
+                # enhanced_plate_b64 stays as colour fallback set above
 
         # Only switch to AI result if it beats standard by a meaningful margin (>5%)
         # This prevents degraded AI reads from overriding a good standard read
