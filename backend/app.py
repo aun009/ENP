@@ -10,6 +10,7 @@ import processor
 import ocr_engine
 import database
 import challan
+import enhancer
 
 app = Flask(__name__)
 CORS(app)
@@ -44,36 +45,83 @@ def process_image():
         
     try:
         pipeline_result = processor.process_pipeline(img_np)
-        ocr_result = ocr_engine.extract_text(pipeline_result['plate_crop'])
-        db_result = database.lookup_plate(ocr_result['text'])
         
+        # ── Standard OCR on detected crop ────────────────────────────────────
+        ocr_result = ocr_engine.extract_text(pipeline_result['plate_crop'])
+        
+        # If crop OCR confidence is weak, fallback to full CLAHE image
+        if pipeline_result.get('full_clahe') is not None and ocr_result.get('confidence', 0) < 85.0:
+            print(f"[APP] Crop OCR weak ({ocr_result.get('confidence', 0)}%) — evaluating full CLAHE image")
+            full_ocr = ocr_engine.extract_text(pipeline_result['full_clahe'])
+            if full_ocr.get('confidence', 0) > ocr_result.get('confidence', 0):
+                print(f"[APP] Switching to better full image result: {full_ocr['text']} ({full_ocr['confidence']}%)")
+                ocr_result = full_ocr
+
+        # ── AI Enhancement (Phase 5) ──────────────────────────────────────────
+        plate_crop = pipeline_result['plate_crop']
+        enhanced_crop = enhancer.enhance_plate(plate_crop)
+        ai_ocr_result = None
+        enhanced_plate_b64 = None
+
+        try:
+            enhanced_plate_b64 = processor.encode_image(enhanced_crop)
+        except Exception as enc_err:
+            print(f"[APP] Failed to encode enhanced plate: {enc_err}")
+
+        # Only run AI OCR if SR model is actually active
+        if enhancer.is_available():
+            try:
+                ai_ocr_result = ocr_engine.extract_text(enhanced_crop)
+                print(f"[APP] AI OCR: '{ai_ocr_result.get('text')}' ({ai_ocr_result.get('confidence')}%)")
+            except Exception as ai_err:
+                print(f"[APP] AI OCR failed: {ai_err}")
+
+        # Select best OCR result for DB lookup
+        if ai_ocr_result and ai_ocr_result.get('confidence', 0) > ocr_result.get('confidence', 0):
+            print(f"[APP] AI improved OCR: {ocr_result.get('confidence')}% → {ai_ocr_result.get('confidence')}%")
+            lookup_text = ai_ocr_result['text']
+        else:
+            lookup_text = ocr_result['text']
+
+        # ── Database Lookup ───────────────────────────────────────────────────
+        db_result = database.lookup_plate(lookup_text)
+
+        # ── Stats Update ──────────────────────────────────────────────────────
         with STATE_LOCK:
             STATS['total_scans'] += 1
             if not db_result['flags'].get('not_found', False):
                 flags = db_result['flags']
                 
-                # Check for any expired doc
                 if flags.get('puc_expired') or flags.get('insurance_expired') or flags.get('license_expired'):
                     STATS['expired_docs_found'] += 1
                     
-                # Check Blacklist
                 if flags.get('blacklisted'):
                     STATS['blacklisted_found'] += 1
                     
-                # Clean check (excludes repeat offenders from being purely 'clean')
                 if not (flags.get('puc_expired') or flags.get('insurance_expired') or 
                         flags.get('license_expired') or flags.get('blacklisted') or 
                         flags.get('repeat_offender')):
                     STATS['clean_records'] += 1
                     
+            # ── Assemble Response ─────────────────────────────────────────────
             assembled_dict = {
+                # Existing fields (UNCHANGED — backward compatible)
                 "success": True,
                 "steps": pipeline_result.get('steps', {}),
                 "ocr": ocr_result,
-                "db": db_result
+                "db": db_result,
+                # Phase 5 additions
+                "enhanced_plate": enhanced_plate_b64,
+                "ocr_standard": {
+                    "text": ocr_result.get('text', ''),
+                    "confidence": ocr_result.get('confidence', 0)
+                },
+                "ocr_enhanced": {
+                    "text": ai_ocr_result.get('text', '') if ai_ocr_result else None,
+                    "confidence": ai_ocr_result.get('confidence', 0) if ai_ocr_result else None
+                },
             }
             
-            # Form record with UUID metadata mapping out into dictionary
             history_copy = {**assembled_dict, **history_entry}
             SESSION_HISTORY.append(history_copy)
             
