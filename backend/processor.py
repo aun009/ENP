@@ -6,20 +6,25 @@ import os
 # ── YOLOv8 Plate Detector ───────────────────────────────────────────────────
 try:
     from ultralytics import YOLO
-    
-    if os.path.exists("best.pt"):
-        _YOLO_MODEL = YOLO("best.pt")
-        print("[DETECTOR] YOLOv8 custom weights (best.pt) loaded.")
+
+    if os.path.exists(os.path.join(os.path.dirname(__file__), 'models', 'best.pt')) or os.path.exists('best.pt'):
+        _pt = (os.path.join(os.path.dirname(__file__), 'models', 'best.pt')
+               if os.path.exists(os.path.join(os.path.dirname(__file__), 'models', 'best.pt'))
+               else 'best.pt')
+        _YOLO_MODEL = YOLO(_pt)
+        USE_YOLO = True
+        print(f"[DETECTOR] YOLOv8 plate-specific model loaded: {_pt}")
     else:
-        _YOLO_MODEL = YOLO("yolov8n.pt")
-        print("[DETECTOR] YOLOv8 generic nano model (yolov8n.pt) loaded.")
-        
-    USE_YOLO = True
+        _YOLO_MODEL = None
+        USE_YOLO = False
+        print("[DETECTOR] No plate-specific best.pt found — using HSV+Contour detection (better for Indian plates).")
+        print("[DETECTOR] To enable YOLO plate detection: place best.pt in backend/models/ (see README).")
+
 except ImportError:
     _YOLO_MODEL = None
     USE_YOLO = False
-    print("[DETECTOR] YOLOv8 unavailable (ultralytics not installed), using fallbacks.")
-# ───────────────────────────────────────────────────────────────────────────
+    print("[DETECTOR] ultralytics not installed — using HSV+Contour detection.")
+# ────────────────────────────────────────────────────────────────────────────
 def decode_base64_image(base64_str: str) -> np.ndarray:
     """Decodes a base64 string to an OpenCV BGR Numpy Array"""
     if "," in base64_str:
