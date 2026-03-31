@@ -31,26 +31,94 @@ The application is entirely portable and requires zero frontend build steps (`np
 
 **Terminal 1:** Boot the Flask REST API Backend
 ```bash
-python backend/app.py
+cd backend
+source .venv/bin/activate
+python app.py
 ```
-*(Leave this terminal running in the background. It mounts on `localhost:5000` with CORS natively enabled).*
+*(Ensure you have run `./setup_env.sh` first to create the compliant Python 3.11 environment).*
 
-**Terminal 2:** Launch the Officer Dashboard
-Simply double-click `frontend/index.html` to open it in Chrome, Edge, or Firefox. 
-Alternatively, serve it lightly:
+**Terminal 2:** Launch the Agency-Grade React Dashboard
 ```bash
 cd frontend
-python -m http.server 8080
+npm install
+npm run dev
 ```
-Then navigate your browser to `http://localhost:8080`.
+Then navigate your browser to `http://localhost:5173`.
 
 ---
 
 ## 🖥 Application Workflow
 
-1. **Authentication:** Enter any Mock Officer Name and Badge Number to instantiate a session context. The webcam attempts to lock down a 720p hardware constraint to conserve bandwidth implicitly.
-2. **Webcam Scan:** Hold a physical image of a license plate up to the webcam and click **Capture Frame**. Or, use the alternate `Upload File` button if local hardware fails.
-3. **Pipeline Staggering:** Visually observe the 5-step Python enhancement pipeline returned in Real-Time (Grayscale → Denoise → Sharpen → CLAHE → Haar Bounds).
-4. **Digital Forms:** The UI parses missing dictionary contexts generating Red/Green conditional flag pills (e.g., `Insurance Expired`, `Clean Record`).
-5. **Challan Issuance:** Click `Proceed to Challan`. The Motor Vehicles Act violations are strictly dict-locked. Issue the ticket to dynamically generate a CSS-bounded, printable `@media print` thermal ticket.
-6. **Analytics Tracker:** Click `Session Dashboard` to lazy-load accurate `/api/stats` metrics.
+1. **Integrated Biometric Login:** An officer must capture a photo to initiate a session, which is stored in the local command context.
+2. **HUD-Enhanced Scanning:** The webcam feed features an ISRO-style HUD (Brackets, Crosshairs, Scanlines) to assist in targeting.
+3. **5-Step AI Pipeline:** Visually observe the staggered enhancement stages (Grayscale → Denoise → Sharpen → CLAHE → Haar Detachment).
+4. **Compliance Dossier:** The system performs a real-time RTO registry lookup to flag insurance/PUC expiry or blacklisted vehicle nodes.
+5. **Mission-Critical Alerts:** Blacklisted vehicles trigger a full-screen red takeover with an audible chime and protocol protocols.
+6. **E-Challan Issuance:** Officers can summon a slide-up panel to issue citations based on the MV Act and print thermal-style receipts.
+7. **Intelligence Dashboard:** Interactive Recharts provide session-wide analytics on violation types and scan volumes.
+8. **AI Enhancement Comparison:** After each scan, a 4-panel academic grid shows Input → Classical (CLAHE) → AI Deblurring (FSRCNN) → OCR Output, with a drag slider to compare before/after.
+
+---
+
+## 🤖 Phase 5: AI Blur Enhancement (Optional Add-on)
+
+This phase adds deep-learning super-resolution (FSRCNN x4) to demonstrate measurable OCR improvement on blurred plates, directly proving the project thesis topic.
+
+### Dependency Change
+
+Phase 5 requires `opencv-contrib-python-headless` instead of `opencv-python-headless` (contrib includes `cv2.dnn_superres`):
+
+```bash
+# In backend/ with venv active:
+pip uninstall opencv-python-headless opencv-python -y
+pip install opencv-contrib-python-headless==4.10.0.84
+```
+
+> **Note:** The two packages conflict — do NOT have both installed simultaneously.
+
+### Download the FSRCNN Model (~40 KB)
+
+```bash
+# Option A: wget (run from project root)
+wget -O backend/models/FSRCNN_x4.pb \
+  "https://raw.githubusercontent.com/opencv/opencv_contrib/master/modules/dnn_superres/models/FSRCNN_x4.pb"
+
+# Option B: Manual download
+# Visit: https://github.com/opencv/opencv_contrib/tree/master/modules/dnn_superres/models
+# Download FSRCNN_x4.pb and save to: backend/models/FSRCNN_x4.pb
+```
+
+After downloading, restart Flask — look for:
+```
+[ENHANCER] FSRCNN x4 model loaded successfully — AI enhancement active
+```
+
+### Verification
+
+```bash
+cd backend && source .venv/bin/activate
+python -c "import enhancer; print('AI available:', enhancer.is_available())"
+# Expected: AI available: True
+```
+
+### Graceful Degradation (Without Model)
+
+If the model file is not installed:
+- API still processes all images via the 5-step classical pipeline
+- The Enhancement Comparison panel 3 shows "AI Model Not Installed"
+- All scans, OCR, DB lookups, and challan functions work normally
+
+### Academic Report Screenshots
+
+For best "before/after" content in your B.Tech project report:
+
+1. Use a **blurry plate image** (motion blur or out-of-focus)
+2. Run the scan — the 4-panel grid appears automatically above the results
+3. **Screenshot the comparison widget** showing all 4 panels:
+   - Panel 1: Input (Blurred)
+   - Panel 2: Classical Enhancement (CLAHE)
+   - Panel 3: AI Deblurring (FSRCNN 4× super-resolution)
+   - Panel 4: OCR Output with extracted text
+4. Use the **drag slider** to show reviewers live improvement between CLAHE and AI
+5. Capture the **OCR confidence comparison** (standard % vs AI %) as quantitative proof
+
