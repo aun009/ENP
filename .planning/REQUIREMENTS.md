@@ -135,6 +135,33 @@
 
 ---
 
+## Phase 5 Requirements (AI Blur Enhancement)
+
+### AI Deblurring Backend
+
+- [ ] **AIEN-01**: A lightweight AI upscaling/deblurring model (Real-ESRGAN ONNX or OpenCV DNN super-resolution) is loaded once at module level in a new `enhancer.py` file
+- [ ] **AIEN-02**: `enhance_plate(plate_crop_np)` function accepts a grayscale or BGR plate crop and returns an enhanced BGR image with pixel dimensions at least 2x the input
+- [ ] **AIEN-03**: Enhancement is optional and safe — if the model file is missing, the function returns the original image unchanged (graceful degradation)
+- [ ] **AIEN-04**: `POST /api/process-image` response adds an `enhanced_plate` base64 field alongside the existing 5 step images
+- [ ] **AIEN-05**: The existing 5-step pipeline is NOT modified — AIEN enhancement runs as a separate post-processing step on the detected plate crop
+- [ ] **AIEN-06**: OCR is run on BOTH the standard plate crop AND the enhanced plate; the higher-confidence result is used and both are returned in `ocr_standard` and `ocr_enhanced` fields
+
+### Before/After Comparison UI
+
+- [ ] **COMP-01**: A new "Enhancement Comparison" section is displayed below the existing 5-step pipeline strip, showing a 4-panel grid: Input → Preprocessed → AI Enhanced → OCR Result
+- [ ] **COMP-02**: Each panel is clearly labelled and shows the relevant image (original crop, CLAHE result, AI-enhanced result, and annotated OCR text overlay)
+- [ ] **COMP-03**: A side-by-side slider (CSS-only or range input) allows the officer to drag between the CLAHE output and the AI-enhanced output to visually compare
+- [ ] **COMP-04**: The OCR confidence for standard vs AI-enhanced is shown under each image as a percentage badge — green if ≥90%, yellow 70–89%, red <70%
+- [ ] **COMP-05**: If AI enhancement is unavailable (model missing), the comparison section shows only the standard pipeline results without breaking the UI
+
+### Academic Demo Features
+
+- [ ] **DEMO-01**: The 4-panel comparison grid layout (COMP-01) uses the grid-of-intermediate-steps format described in the project thesis — suitable for screenshots in the project report
+- [ ] **DEMO-02**: Panel headers use academic labels: "1. Input (Blurred)" → "2. Classical Enhancement" → "3. AI Deblurring" → "4. OCR Output"
+- [ ] **DEMO-03**: A model download/setup guide is included in README.md for both Real-ESRGAN ONNX and OpenCV DNN super-resolution fallback options
+
+---
+
 ## v2 Requirements
 
 ### Enhanced OCR
@@ -196,7 +223,8 @@
 
 **Coverage:**
 - v1 requirements: 66 total
-- Mapped to phases: 66
+- Phase 5 requirements: 15 total (AIEN-01–06, COMP-01–05, DEMO-01–03)
+- Mapped to phases: 81
 - Unmapped: 0 ✓
 
 ---

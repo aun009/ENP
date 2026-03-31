@@ -2,7 +2,7 @@
 
 ## Overview
 
-Build a full-stack ANPR web application in 4 phases: first laying the Python backend foundation (CSV data, OpenCV pipeline, EasyOCR, Pandas lookup, challan logic), then wiring it into a Flask HTTP API, then building the complete frontend (officer login, webcam capture, result visualization), and finally completing the officer workflow (challan issuance, printable output, session history, stats dashboard).
+Build a full-stack ANPR web application in 5 phases: first laying the Python backend foundation (CSV data, OpenCV pipeline, EasyOCR, Pandas lookup, challan logic), then wiring it into a Flask HTTP API, then building the complete frontend (officer login, webcam capture, result visualization), completing the officer workflow (challan issuance, printable output, session history, stats dashboard), and finally adding AI-based blur enhancement with before/after visual comparison to prove the project thesis.
 
 ## Phases
 
@@ -10,6 +10,7 @@ Build a full-stack ANPR web application in 4 phases: first laying the Python bac
 - [x] **Phase 2: Flask API Layer** - 4 HTTP routes, CORS, error handling, in-memory session state (completed 2026-03-29)
 - [x] **Phase 3: Frontend Scan UI** - Officer login modal, webcam capture, result display, flag alerts (completed 2026-03-29)
 - [x] **Phase 4: Challan and Dashboard** - Challan form, printable output, sidebar history, stats dashboard (completed 2026-03-29)
+- [ ] **Phase 5: AI Blur Enhancement** - Real-ESRGAN/DNN super-resolution backend, dual OCR comparison, 4-panel before/after UI grid with drag slider
 
 ## Phase Details
 
@@ -98,6 +99,27 @@ Plans:
 - [x] 04-04: Statistics dashboard tab — tab switching, counters, CSS bar chart, activity log
 - [x] 04-05: Final polish — micro-animations, hover states, README with setup instructions
 
+### Phase 5: AI Blur Enhancement
+**Goal**: Integrate a lightweight AI deblurring/super-resolution model (Real-ESRGAN ONNX or OpenCV DNN SR) into the backend as a post-processing step on the detected plate crop, run dual OCR (standard vs AI-enhanced), and add a 4-panel before/after comparison UI with a drag slider — proving the project thesis that AI enhancement yields higher OCR accuracy on blurred plates.
+**Depends on**: Phase 2 (Flask API), Phase 3 (Frontend)
+**Requirements**: AIEN-01, AIEN-02, AIEN-03, AIEN-04, AIEN-05, AIEN-06, COMP-01, COMP-02, COMP-03, COMP-04, COMP-05, DEMO-01, DEMO-02, DEMO-03
+**Success Criteria** (what must be TRUE):
+  1. `enhance_plate(crop)` returns an upscaled BGR image ≥2× input dimensions without crashing when model is present
+  2. When model file is missing, `enhance_plate(crop)` returns the original image unchanged (no exception)
+  3. `POST /api/process-image` response JSON includes `enhanced_plate`, `ocr_standard`, and `ocr_enhanced` fields
+  4. The frontend shows a 4-panel comparison grid with labels: "Input (Blurred)" / "Classical Enhancement" / "AI Deblurring" / "OCR Output"
+  5. The before/after drag slider allows visual comparison between CLAHE and AI-enhanced outputs
+  6. Both OCR confidence badges (standard and AI) display correct color coding (green/yellow/red)
+  7. If no `enhanced_plate` field is in the API response, the comparison section degrades gracefully (no blank panel, no JS error)
+**Plans**: 4 plans
+**UI hint**: yes
+
+Plans:
+- [ ] 05-01: enhancer.py — Real-ESRGAN ONNX loader with OpenCV DNN SR fallback and graceful degradation
+- [ ] 05-02: app.py patch — add enhanced_plate + dual OCR fields to /api/process-image response
+- [ ] 05-03: EnhancementComparison.jsx — 4-panel grid with drag slider and dual confidence badges
+- [ ] 05-04: README update — model download guide + academic demo screenshot instructions
+
 ## Progress
 
 | Phase | Plans Complete | Status | Completed |
@@ -106,3 +128,4 @@ Plans:
 | 2. Flask API Layer | 5/5 | Complete    | 2026-03-29 |
 | 3. Frontend Scan UI | 5/5 | Complete    | 2026-03-29 |
 | 4. Challan and Dashboard | 5/5 | Complete    | 2026-03-29 |
+| 5. AI Blur Enhancement | 0/4 | Not Started | — |
