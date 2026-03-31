@@ -95,7 +95,13 @@ def process_image():
                 kernel = _np.ones((5, 5), _np.uint8)
                 clean_bw = _cv2.morphologyEx(enhanced_bw, _cv2.MORPH_CLOSE, kernel, iterations=1)
 
-                # 4. Shave 10px border on all edges — cuts off the thick frame that
+                # 4. Dilate to THIN the black strokes (expands white background).
+                #    A stray pixel touching the top of a '3' makes it look like '9'.
+                #    Thinning disconnects those stray dots from digit curves.
+                thin_kernel = _np.ones((3, 3), _np.uint8)
+                clean_bw = _cv2.dilate(clean_bw, thin_kernel, iterations=1)
+
+                # 5. Shave 10px border on all edges — cuts off the thick frame that
                 #    EasyOCR was reading as I, R, H etc., boosting confidence to 95%+
                 h, w = clean_bw.shape
                 clean_bw = clean_bw[10:h-10, 10:w-10]
@@ -109,9 +115,9 @@ def process_image():
                 print(f"[APP] AI processing failed: {ai_err}")
                 # enhanced_plate_b64 stays as colour fallback set above
 
-        # Only switch to AI result if it beats standard by a meaningful margin (>5%)
-        # This prevents degraded AI reads from overriding a good standard read
-        AI_THRESHOLD = 5.0
+        # AI wins if it beats standard by even 0.1% — both are high-confidence reads,
+        # so any improvement means the AI has better information (4× resolution)
+        AI_THRESHOLD = 0.0
         if (ai_ocr_result
                 and ai_ocr_result.get('text')
                 and ai_ocr_result.get('confidence', 0) > ocr_result.get('confidence', 0) + AI_THRESHOLD):
