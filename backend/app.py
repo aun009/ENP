@@ -91,22 +91,27 @@ def process_image():
                 )
 
                 # 3. MORPH_CLOSE: removes stray black pixels on white background.
-                #    (MORPH_OPEN was wrong polarity — it erases white dots, not black ones)
                 kernel = _np.ones((5, 5), _np.uint8)
                 clean_bw = _cv2.morphologyEx(enhanced_bw, _cv2.MORPH_CLOSE, kernel, iterations=1)
 
-                # 4. Dilate to THIN the black strokes (expands white background).
-                #    A stray pixel touching the top of a '3' makes it look like '9'.
-                #    Thinning disconnects those stray dots from digit curves.
-                thin_kernel = _np.ones((3, 3), _np.uint8)
+                # 4. Dilate GENTLY (2×2) to thin strokes — disconnects stray pixels from
+                #    digit curves. 3×3 was too aggressive (H→HH, 3→2 confusion).
+                thin_kernel = _np.ones((2, 2), _np.uint8)
                 clean_bw = _cv2.dilate(clean_bw, thin_kernel, iterations=1)
 
-                # 5. Shave 10px border on all edges — cuts off the thick frame that
-                #    EasyOCR was reading as I, R, H etc., boosting confidence to 95%+
+                # 5. Shave 10px black border — removes frame EasyOCR read as I/R/H
                 h, w = clean_bw.shape
                 clean_bw = clean_bw[10:h-10, 10:w-10]
 
-                # 5. Encode clean B&W for Panel 3 and run AI OCR
+                # 6. Add 20px white "quiet zone" padding — EasyOCR needs blank margin
+                #    around characters to trace full curves (bottom of 3 was truncated
+                #    making it read as 2; now it has breathing room to stay open).
+                clean_bw = _cv2.copyMakeBorder(
+                    clean_bw, 20, 20, 20, 20,
+                    _cv2.BORDER_CONSTANT, value=255
+                )
+
+                # 7. Encode clean B&W for Panel 3 and run AI OCR
                 enhanced_plate_b64 = processor.encode_image(clean_bw)
                 ai_ocr_result = ocr_engine.extract_text(clean_bw)
                 print(f"[APP] AI OCR: '{ai_ocr_result.get('text')}' ({ai_ocr_result.get('confidence')}%)")
