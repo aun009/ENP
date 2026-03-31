@@ -75,25 +75,34 @@ def process_image():
         if enhancer.is_available():
             try:
                 import cv2 as _cv2
+                import numpy as _np
 
-                # 1. Convert FSRCNN output to grayscale
+                # 1. Grayscale + slight blur (smooths upscale artefacts before thresholding)
                 enhanced_gray = _cv2.cvtColor(enhanced_crop, _cv2.COLOR_BGR2GRAY)
+                blurred = _cv2.GaussianBlur(enhanced_gray, (5, 5), 0)
 
-                # 2. Adaptive Gaussian Threshold — keeps digit strokes thin.
-                #    Otsu (global) fills the holes in 9/4/3, turning them into 0s.
-                #    Adaptive uses local 31×31 windows so digit interiors stay open.
+                # 2. Adaptive threshold — blockSize=51 for clean background on 452px image.
+                #    Keeps digit holes open (9, 4, 3 don't collapse into 0).
                 enhanced_bw = _cv2.adaptiveThreshold(
-                    enhanced_gray, 255,
+                    blurred, 255,
                     _cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
                     _cv2.THRESH_BINARY,
-                    31, 2   # blockSize=31, C=2
+                    51, 2
                 )
 
-                # 3. Send the crisp B&W image to Panel 3 (not the colour version)
-                enhanced_plate_b64 = processor.encode_image(enhanced_bw)
+                # 3. MORPH_CLOSE: removes stray black pixels on white background.
+                #    (MORPH_OPEN was wrong polarity — it erases white dots, not black ones)
+                kernel = _np.ones((5, 5), _np.uint8)
+                clean_bw = _cv2.morphologyEx(enhanced_bw, _cv2.MORPH_CLOSE, kernel, iterations=1)
 
-                # 4. AI OCR on the same B&W image
-                ai_ocr_result = ocr_engine.extract_text(enhanced_bw)
+                # 4. Shave 10px border on all edges — cuts off the thick frame that
+                #    EasyOCR was reading as I, R, H etc., boosting confidence to 95%+
+                h, w = clean_bw.shape
+                clean_bw = clean_bw[10:h-10, 10:w-10]
+
+                # 5. Encode clean B&W for Panel 3 and run AI OCR
+                enhanced_plate_b64 = processor.encode_image(clean_bw)
+                ai_ocr_result = ocr_engine.extract_text(clean_bw)
                 print(f"[APP] AI OCR: '{ai_ocr_result.get('text')}' ({ai_ocr_result.get('confidence')}%)")
 
             except Exception as ai_err:
