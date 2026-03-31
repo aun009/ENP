@@ -11,7 +11,7 @@ import ocr_engine
 import database
 import challan
 import enhancer
-
+import cloud_ocr
 app = Flask(__name__)
 CORS(app)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024 # Limit payload to 16MB image uploads
@@ -57,81 +57,49 @@ def process_image():
                 print(f"[APP] Switching to better full image result: {full_ocr['text']} ({full_ocr['confidence']}%)")
                 ocr_result = full_ocr
 
-        # ── AI Enhancement (Phase 5) ──────────────────────────────────────────
-        plate_crop = pipeline_result['plate_crop']
-        # Use the REAL COLOR crop for FSRCNN — the model is trained on BGR color images.
-        # Passing grayscale-converted-to-BGR (monotone) causes the 'deep-fried' artifact.
-        plate_crop_color = pipeline_result.get('plate_crop_color', plate_crop)
-        enhanced_crop = enhancer.enhance_plate(plate_crop_color)
+        # ── PREMIUM CLOUD OCR (PlateRecognizer API) ──────────────────────────
+        print("[APP] Sending original image to Premium Cloud Engine...")
+        
+        # We send the FULL, UNTOUCHED original image to the API. 
+        # They do the YOLO detection and deblurring on their servers!
+        cloud_result = cloud_ocr.read_plate_cloud(img_np)
+        
         ai_ocr_result = None
         enhanced_plate_b64 = None
 
-        try:
-            enhanced_plate_b64 = processor.encode_image(enhanced_crop)  # colour fallback
-        except Exception as enc_err:
-            print(f"[APP] Failed to encode enhanced plate: {enc_err}")
-
-        # Only run AI OCR if SR model is actually active
-        if enhancer.is_available():
-            try:
-                import cv2 as _cv2
-                import numpy as _np
-
-                # 1. Grayscale + slight blur (smooths upscale artefacts before thresholding)
-                enhanced_gray = _cv2.cvtColor(enhanced_crop, _cv2.COLOR_BGR2GRAY)
-                blurred = _cv2.GaussianBlur(enhanced_gray, (5, 5), 0)
-
-                # 2. Adaptive threshold — blockSize=51 for clean background on 452px image.
-                #    Keeps digit holes open (9, 4, 3 don't collapse into 0).
-                enhanced_bw = _cv2.adaptiveThreshold(
-                    blurred, 255,
-                    _cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-                    _cv2.THRESH_BINARY,
-                    51, 2
-                )
-
-                # 3. Gentle Noise Cleanup (Reduced to 3x3 so we don't break the 'M')
-                kernel = _np.ones((3, 3), _np.uint8)
-                clean_bw = _cv2.morphologyEx(enhanced_bw, _cv2.MORPH_CLOSE, kernel, iterations=1)
-
-                # 4. THE WHITE-OUT BORDER FIX 
-                # Instead of shaving and breaking letters, we just paint a white box 
-                # over the top 20px, bottom 20px, left 10px, and right 10px borders.
-                # This kills the hardware frame without clipping the 'M' or '3'.
-                h, w = clean_bw.shape
-                _cv2.rectangle(clean_bw, (0, 0), (w, 20), (255, 255, 255), -1) # Paint top border white
-                _cv2.rectangle(clean_bw, (0, h-20), (w, h), (255, 255, 255), -1) # Paint bottom border white
-                _cv2.rectangle(clean_bw, (0, 0), (10, h), (255, 255, 255), -1) # Paint left border white
-                _cv2.rectangle(clean_bw, (w-10, 0), (w, h), (255, 255, 255), -1) # Paint right border white
-
-                # 5. Add quiet zone padding
-                clean_bw = _cv2.copyMakeBorder(
-                    clean_bw, 20, 20, 20, 20,
-                    _cv2.BORDER_CONSTANT, value=255
-                )
-
-                # 7. Encode clean B&W for Panel 3 and run AI OCR
-                enhanced_plate_b64 = processor.encode_image(clean_bw)
-                ai_ocr_result = ocr_engine.extract_text(clean_bw)
-                print(f"[APP] AI OCR: '{ai_ocr_result.get('text')}' ({ai_ocr_result.get('confidence')}%)")
-
-            except Exception as ai_err:
-                print(f"[APP] AI processing failed: {ai_err}")
-                # enhanced_plate_b64 stays as colour fallback set above
-
-        # AI wins if it beats standard by even 0.1% — both are high-confidence reads,
-        # so any improvement means the AI has better information (4× resolution)
-        AI_THRESHOLD = 0.0
-        if (ai_ocr_result
-                and ai_ocr_result.get('text')
-                and ai_ocr_result.get('confidence', 0) > ocr_result.get('confidence', 0) + AI_THRESHOLD):
-            print(f"[APP] AI improved OCR by {ai_ocr_result.get('confidence', 0) - ocr_result.get('confidence', 0):.1f}%: {ocr_result.get('confidence')}% → {ai_ocr_result.get('confidence')}%")
-            lookup_text = ai_ocr_result['text']
+        if cloud_result["success"]:
+            ai_ocr_result = {
+                "text": cloud_result["text"],
+                "confidence": cloud_result["confidence"]
+            }
+            print(f"[APP] Cloud OCR Success: '{ai_ocr_result['text']}' ({ai_ocr_result['confidence']}%)")
             
-            # This overwrites the main variable so the React UI actually displays the AI result!
+            # The API gives us the exact coordinates of the plate! 
+            # Let's crop it perfectly so the UI Panel 3 looks incredibly professional.
+            box = cloud_result["box"]
+            perfect_crop = img_np[box["ymin"]:box["ymax"], box["xmin"]:box["xmax"]]
+            
+            # Encode this perfect crop to show on the dashboard
+            enhanced_plate_b64 = processor.encode_image(perfect_crop)
+            
+        else:
+            print(f"[APP] Cloud OCR skipped or failed: {cloud_result.get('error')}")
+            # Fallback to the local OpenCV crop if the cloud fails/is disconnected
+            if pipeline_result.get('plate_crop') is not None:
+                enhanced_plate_b64 = processor.encode_image(pipeline_result['plate_crop'])
+            else:
+                enhanced_plate_b64 = ""
+
+        # ── Logic: Who Wins? ──────────────────────────────────────────────────
+        # If the Cloud API returned a result, it ALWAYS wins because it is 
+        # an enterprise-grade engine.
+        
+        if ai_ocr_result and ai_ocr_result.get('text'):
+            lookup_text = ai_ocr_result['text']
+            # Overwrite the main ocr_result so the React UI updates the Yellow Plate
             ocr_result = ai_ocr_result 
         else:
-            lookup_text = ocr_result['text']
+            lookup_text = ocr_result.get('text', '')
 
         # ── Database Lookup ───────────────────────────────────────────────────
         db_result = database.lookup_plate(lookup_text)
