@@ -35,11 +35,12 @@ def encode_image(img_np: np.ndarray) -> str:
     return base64.b64encode(buffer).decode('utf-8')
 
 
-def _detect_plate_yolo(clahe_bgr: np.ndarray):
+def _detect_plate_yolo(clahe_bgr: np.ndarray, original_bgr: np.ndarray):
     """
     Runs YOLOv8 on the enhanced colour image.
-    If using `best.pt`, it isolates the plate perfectly.
-    If using `yolov8n.pt`, it isolates the vehicle/context.
+    Returns (gray_crop, color_crop, annotated):
+      - gray_crop  = from CLAHE (for OCR preprocessing)
+      - color_crop = from original image (real BGR — for FSRCNN)
     """
     annotated = clahe_bgr.copy()
     results = _YOLO_MODEL(clahe_bgr, verbose=False)[0]
@@ -60,22 +61,27 @@ def _detect_plate_yolo(clahe_bgr: np.ndarray):
         cv2.putText(annotated, f"YOLO {best_conf:.2f}", (x1, max(0, y1 - 8)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
 
-        raw_crop_bgr = clahe_bgr[y1:y2, x1:x2]
-        crop_h, crop_w = raw_crop_bgr.shape[:2]
+        raw_crop_clahe = clahe_bgr[y1:y2, x1:x2]           # monotone — ok for OCR
+        raw_crop_color = original_bgr[y1:y2, x1:x2]         # real BGR — for FSRCNN
+        crop_h, crop_w = raw_crop_clahe.shape[:2]
         plate_h, plate_w = clahe_bgr.shape[:2]
 
         # --- Plate Refiner ---
+        # Use CLAHE crop for refine detection (bright plate still visible in mono)
+        # Use original color crop for the FSRCNN color output
         box_area_ratio = ((x2 - x1) * (y2 - y1)) / max(plate_h * plate_w, 1)
-        refined = _refine_crop_to_plate(raw_crop_bgr)
-        if refined is not None:
-            crop_gray = cv2.cvtColor(refined, cv2.COLOR_BGR2GRAY)
-            crop_color = refined                         # ← real BGR color crop
-            rh, rw = refined.shape[:2]
-            print(f"[DETECTOR] YOLO→refined crop: {crop_w}x{crop_h} → {rw}x{rh} (area ratio {box_area_ratio:.2f})")
+        refined_mono  = _refine_crop_to_plate(raw_crop_clahe)
+        refined_color = _refine_crop_to_plate(raw_crop_color)  # real color!
+
+        if refined_mono is not None:
+            crop_gray  = cv2.cvtColor(refined_mono, cv2.COLOR_BGR2GRAY)
+            crop_color = refined_color if refined_color is not None else raw_crop_color
+            rh, rw = refined_mono.shape[:2]
+            print(f"[DETECTOR] YOLO→refined crop: {crop_w}x{crop_h} → {rw}x{rh} (area {box_area_ratio:.2f}) color={crop_color.shape}")
         else:
-            crop_gray  = cv2.cvtColor(raw_crop_bgr, cv2.COLOR_BGR2GRAY)
-            crop_color = raw_crop_bgr                   # ← real BGR color crop
-            print(f"[DETECTOR] YOLO crop: ({x1},{y1})→({x2},{y2}), conf={best_conf:.2f} [no refinement]")
+            crop_gray  = cv2.cvtColor(raw_crop_clahe, cv2.COLOR_BGR2GRAY)
+            crop_color = raw_crop_color
+            print(f"[DETECTOR] YOLO crop: ({x1},{y1})→({x2},{y2}) conf={best_conf:.2f} color={crop_color.shape}")
 
         return crop_gray, crop_color, annotated
 
@@ -274,7 +280,7 @@ def process_pipeline(image_np: np.ndarray) -> dict:
 
     # Step 5A: Neural Net Localization
     if USE_YOLO:
-        plate_crop, plate_crop_color, detected_color = _detect_plate_yolo(clahe_bgr)
+        plate_crop, plate_crop_color, detected_color = _detect_plate_yolo(clahe_bgr, image_np)
 
     # Step 5B: HSV Color Segmentation
     if plate_crop is None:
