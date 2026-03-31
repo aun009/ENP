@@ -282,6 +282,17 @@ def _preprocess_variants(img_gray: np.ndarray):
     gamma_img = cv2.LUT(up, lut)
     variants.append(('gamma', gamma_img))
 
+    # --- Variant H: Adaptive Gaussian Threshold (THE most powerful fix for digit confusion) ---
+    # Forces each pixel strictly black/white based on local neighbourhood.
+    # Eliminates shadow gradients from bumper/grille that cause 9→0, 8→B misreads.
+    # blockSize must be odd; C=10 removes background texture without cutting thin strokes.
+    block = max(11, (w * scale // 20) | 1)  # ~5% of width, forced odd
+    adapt = cv2.adaptiveThreshold(up, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+                                   cv2.THRESH_BINARY, block, 10)
+    variants.append(('adapt_thresh', adapt))
+    # Also try inverted (dark text on bright bg plates vs bright text on dark bg)
+    variants.append(('adapt_thresh_inv', cv2.bitwise_not(adapt)))
+
     return variants
 
 
