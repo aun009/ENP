@@ -71,7 +71,17 @@ def enhance_plate(plate_crop_np: np.ndarray) -> np.ndarray:
         if w < 20 or h < 10:
             bgr = cv2.resize(bgr, (max(w, 20), max(h, 10)), interpolation=cv2.INTER_CUBIC)
 
-        enhanced = _SR_MODEL.upsample(bgr)
+        # ── Denoise BEFORE upscaling ─────────────────────────────────────────
+        # FSRCNN x4 amplifies every pixel difference by 4×. Microscopic JPEG
+        # color grain (invisible at 1×) becomes the purple/blue blotches at 4×.
+        # fastNlMeansDenoisingColored smooths color noise while keeping sharp
+        # text edges, so FSRCNN sharpens letters, not background chroma noise.
+        denoised = cv2.fastNlMeansDenoisingColored(bgr, None,
+                                                    h=8, hColor=8,      # h=noise strength
+                                                    templateWindowSize=7,
+                                                    searchWindowSize=21)
+        enhanced = _SR_MODEL.upsample(denoised)
+        print(f"[ENHANCER] SR complete: {bgr.shape[:2]} → {enhanced.shape[:2]}")
         return enhanced
 
     except Exception as e:

@@ -74,11 +74,16 @@ def process_image():
         # Only run AI OCR if SR model is actually active
         if enhancer.is_available():
             try:
-                # Convert BGR enhanced crop → grayscale for cleaner EasyOCR input
-                # (FSRCNN 4x output has very large pixel dimensions; grayscale reduces noise)
+                # Enhanced crop is BGR. Convert → gray → Otsu B&W before OCR.
+                # Even after denoising, residual chroma fools EasyOCR into
+                # reading H as P etc. Pure B&W eliminates all color artifacts.
                 import cv2 as _cv2
                 enhanced_gray = _cv2.cvtColor(enhanced_crop, _cv2.COLOR_BGR2GRAY)
-                ai_ocr_result = ocr_engine.extract_text(enhanced_gray)
+                _, enhanced_bw = _cv2.threshold(
+                    enhanced_gray, 0, 255,
+                    _cv2.THRESH_BINARY + _cv2.THRESH_OTSU
+                )
+                ai_ocr_result = ocr_engine.extract_text(enhanced_bw)
                 print(f"[APP] AI OCR: '{ai_ocr_result.get('text')}' ({ai_ocr_result.get('confidence')}%)")
             except Exception as ai_err:
                 print(f"[APP] AI OCR failed: {ai_err}")
