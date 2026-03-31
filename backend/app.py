@@ -95,10 +95,10 @@ def process_image():
                 clean_bw = _cv2.morphologyEx(enhanced_bw, _cv2.MORPH_CLOSE, kernel, iterations=1)
 
                 # 4. Fix the Shave Math!
-                # The width is already tight, so we only shave 2px off the sides to save the M and 3.
                 # We aggressively shave 30px off the top and 25px off the bottom to kill the black lines.
+                # We shave 15px off the sides to kill the vertical bars (which broke the '3' and 'M').
                 h, w = clean_bw.shape
-                clean_bw = clean_bw[30:h-25, 2:w-2]
+                clean_bw = clean_bw[30:h-25, 15:w-15]
 
                 # 5. Add 20px white "quiet zone" padding
                 clean_bw = _cv2.copyMakeBorder(
@@ -123,6 +123,9 @@ def process_image():
                 and ai_ocr_result.get('confidence', 0) > ocr_result.get('confidence', 0) + AI_THRESHOLD):
             print(f"[APP] AI improved OCR by {ai_ocr_result.get('confidence', 0) - ocr_result.get('confidence', 0):.1f}%: {ocr_result.get('confidence')}% → {ai_ocr_result.get('confidence')}%")
             lookup_text = ai_ocr_result['text']
+            
+            # This overwrites the main variable so the React UI actually displays the AI result!
+            ocr_result = ai_ocr_result 
         else:
             lookup_text = ocr_result['text']
 
