@@ -79,13 +79,13 @@ pip install opencv-contrib-python-headless==4.10.0.84
 ### Download the FSRCNN Model (~40 KB)
 
 ```bash
-# Option A: wget (run from project root)
+# The .pb files in opencv_contrib are Git LFS — use Saafke's repo instead:
 wget -O backend/models/FSRCNN_x4.pb \
-  "https://raw.githubusercontent.com/opencv/opencv_contrib/master/modules/dnn_superres/models/FSRCNN_x4.pb"
+  "https://raw.githubusercontent.com/Saafke/FSRCNN_Tensorflow/master/models/FSRCNN_x4.pb"
 
-# Option B: Manual download
-# Visit: https://github.com/opencv/opencv_contrib/tree/master/modules/dnn_superres/models
-# Download FSRCNN_x4.pb and save to: backend/models/FSRCNN_x4.pb
+# Manual download alternative:
+# Visit: https://github.com/Saafke/FSRCNN_Tensorflow/tree/master/models
+# Download FSRCNN_x4.pb and save it to: backend/models/FSRCNN_x4.pb
 ```
 
 After downloading, restart Flask — look for:
