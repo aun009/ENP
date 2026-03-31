@@ -94,13 +94,17 @@ def process_image():
                 kernel = _np.ones((3, 3), _np.uint8)
                 clean_bw = _cv2.morphologyEx(enhanced_bw, _cv2.MORPH_CLOSE, kernel, iterations=1)
 
-                # 4. Fix the Shave Math!
-                # We aggressively shave 30px off the top and 25px off the bottom to kill the black lines.
-                # We shave 15px off the sides to kill the vertical bars (which broke the '3' and 'M').
+                # 4. THE WHITE-OUT BORDER FIX 
+                # Instead of shaving and breaking letters, we just paint a white box 
+                # over the top 20px, bottom 20px, left 10px, and right 10px borders.
+                # This kills the hardware frame without clipping the 'M' or '3'.
                 h, w = clean_bw.shape
-                clean_bw = clean_bw[30:h-25, 15:w-15]
+                _cv2.rectangle(clean_bw, (0, 0), (w, 20), (255, 255, 255), -1) # Paint top border white
+                _cv2.rectangle(clean_bw, (0, h-20), (w, h), (255, 255, 255), -1) # Paint bottom border white
+                _cv2.rectangle(clean_bw, (0, 0), (10, h), (255, 255, 255), -1) # Paint left border white
+                _cv2.rectangle(clean_bw, (w-10, 0), (w, h), (255, 255, 255), -1) # Paint right border white
 
-                # 5. Add 20px white "quiet zone" padding
+                # 5. Add quiet zone padding
                 clean_bw = _cv2.copyMakeBorder(
                     clean_bw, 20, 20, 20, 20,
                     _cv2.BORDER_CONSTANT, value=255
