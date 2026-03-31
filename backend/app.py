@@ -71,14 +71,22 @@ def process_image():
         # Only run AI OCR if SR model is actually active
         if enhancer.is_available():
             try:
-                ai_ocr_result = ocr_engine.extract_text(enhanced_crop)
+                # Convert BGR enhanced crop → grayscale for cleaner EasyOCR input
+                # (FSRCNN 4x output has very large pixel dimensions; grayscale reduces noise)
+                import cv2 as _cv2
+                enhanced_gray = _cv2.cvtColor(enhanced_crop, _cv2.COLOR_BGR2GRAY)
+                ai_ocr_result = ocr_engine.extract_text(enhanced_gray)
                 print(f"[APP] AI OCR: '{ai_ocr_result.get('text')}' ({ai_ocr_result.get('confidence')}%)")
             except Exception as ai_err:
                 print(f"[APP] AI OCR failed: {ai_err}")
 
-        # Select best OCR result for DB lookup
-        if ai_ocr_result and ai_ocr_result.get('confidence', 0) > ocr_result.get('confidence', 0):
-            print(f"[APP] AI improved OCR: {ocr_result.get('confidence')}% → {ai_ocr_result.get('confidence')}%")
+        # Only switch to AI result if it beats standard by a meaningful margin (>5%)
+        # This prevents degraded AI reads from overriding a good standard read
+        AI_THRESHOLD = 5.0
+        if (ai_ocr_result
+                and ai_ocr_result.get('text')
+                and ai_ocr_result.get('confidence', 0) > ocr_result.get('confidence', 0) + AI_THRESHOLD):
+            print(f"[APP] AI improved OCR by {ai_ocr_result.get('confidence', 0) - ocr_result.get('confidence', 0):.1f}%: {ocr_result.get('confidence')}% → {ai_ocr_result.get('confidence')}%")
             lookup_text = ai_ocr_result['text']
         else:
             lookup_text = ocr_result['text']
