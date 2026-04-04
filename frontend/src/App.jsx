@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './store/useStore';
 import LoginModal from './components/LoginModal';
-import ChallanModal from './components/ChallanModal';
+
 import LeftSidebar from './components/LeftSidebar';
 import ScannerPage from './pages/ScannerPage';
 import HistoryPage from './pages/HistoryPage';
@@ -71,7 +71,7 @@ export default function App() {
   const officer     = useStore(s => s.officer);
   const activeTab   = useStore(s => s.activeTab);
   const setTab      = useStore(s => s.setTab);
-  const challanOpen = useStore(s => s.challanOpen);
+
   const scanResult  = useStore(s => s.scanResult);
 
   const Page = PAGES[activeTab] ?? ScannerPage;
@@ -80,7 +80,7 @@ export default function App() {
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: 'var(--bg)' }}>
       {/* Login gate */}
       {!officer && <LoginModal />}
-      {challanOpen && <ChallanModal plate={scanResult?.plate} ownerName={scanResult?.owner?.name} />}
+
 
       {/* Top navbar — brand + clock + officer */}
       <header className="flex items-center justify-between px-5 shrink-0 border-b" style={{ background: 'var(--bg)', borderColor: 'var(--border)', height: '48px', zIndex: 10 }}>

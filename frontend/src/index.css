@@ -202,3 +202,81 @@
 .corner-box::after   { top: 0; right: 0; border-width: 2px 2px 0 0; }
 .corner-box > span::before { bottom: 0; left: 0;  border-width: 0 0 2px 2px; }
 .corner-box > span::after  { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+/* ── Print Dossier feature styles ── */
+@media print {
+  body, html {
+    background: white !important;
+    color: black !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  
+  /* Hide non-content elements */
+  header, nav, button, aside, .left-sidebar, .corner-box::before, .corner-box::after, .corner-box > span::before, .corner-box > span::after {
+    display: none !important;
+  }
+
+  /* Adjust panel backgrounds */
+  .panel, .panel-dark {
+    background: white !important;
+    border: 1px solid #ccc !important;
+    box-shadow: none !important;
+    color: black !important;
+  }
+  
+  /* Override inline or class backgrounds */
+  .bg-\[\#0a101d\], .bg-\[\#050810\], .bg-\[\#1e3a5f\] {
+    background: transparent !important;
+  }
+
+  /* Text colors */
+  * {
+    text-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  p, span, div, td, th, h2 {
+    color: black !important;
+    border-color: #ccc !important;
+  }
+
+  svg {
+    stroke: black !important;
+  }
+
+  /* Plate fixes for print */
+  .plate-render {
+    border: 2px solid black !important;
+    color: black !important;
+  }
+  .plate-ind-strip {
+    background: white !important;
+    color: black !important;
+    border-right: 1px solid black !important;
+  }
+  .plate-ind-strip svg { fill: black !important; }
+  .plate-number {
+    background: white !important;
+    color: black !important;
+  }
+
+  /* Badges */
+  .badge-ok, .badge-exp, .badge-warn, .badge-neu {
+    background: transparent !important;
+    color: black !important;
+    border: 1px solid black !important;
+  }
+
+  /* Container overflows */
+  div.overflow-y-auto, div.overflow-hidden {
+    overflow: visible !important;
+  }
+  
+  /* Print structure */
+  main {
+    overflow: visible !important;
+    display: block !important;
+  }
+}
+

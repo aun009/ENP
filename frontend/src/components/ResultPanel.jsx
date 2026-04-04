@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import PlateRender from './PlateRender';
 import { useStore } from '../store/useStore';
-import ChallanModal from './ChallanModal';
-
 function DocBadge({ label, expired, date }) {
   return (
     <div className="flex items-center justify-between py-3 border-b" style={{ borderColor: 'var(--border)' }}>
@@ -21,7 +19,6 @@ function DocBadge({ label, expired, date }) {
 
 export default function ResultPanel({ result }) {
   const { ocr, db } = result;
-  const { challanOpen, openChallan } = useStore();
   const [showViolations, setShowViolations] = useState(true);
 
   if (!ocr || !db) return null;
@@ -30,7 +27,7 @@ export default function ResultPanel({ result }) {
   const isNotFound = !!flags.not_found;
   const isFlagged = !isNotFound && Object.values(flags).some(Boolean);
   
-  const confPct = ocr.confidence ?? 0;
+  const confPct = ocr?.confidence ?? 0;
 
   return (
     <div className="space-y-6 animate-fade-in w-full max-w-7xl mx-auto flex flex-col">
@@ -60,7 +57,7 @@ export default function ResultPanel({ result }) {
 
         {/* Huge Plate Display */}
         <div className="flex items-center justify-center py-6">
-          <PlateRender text={ocr.text} isYellow={db.vehicle?.vehicle_class === 'COMMERCIAL' || !db.vehicle?.vehicle_class ? true : false} />
+          <PlateRender text={ocr?.text} isYellow={db.vehicle?.vehicle_class === 'COMMERCIAL' || !db.vehicle?.vehicle_class ? true : false} />
         </div>
 
         {/* Bottom Strip */}
@@ -80,7 +77,6 @@ export default function ResultPanel({ result }) {
              <p className="font-bold text-white tracking-widest uppercase">NOT FOUND IN REGISTRY</p>
              <p className="text-[10px] mt-1 tracking-widest text-[#64748b] uppercase">No RTO Record found for this plate. OCR result may contain anomalies.</p>
            </div>
-           <button onClick={openChallan} className="btn btn-red mt-2 !text-[10px] px-6">Issue Manual Citation</button>
         </div>
       ) : (
         <>
@@ -230,7 +226,6 @@ export default function ResultPanel({ result }) {
         </>
       )}
 
-      {challanOpen && <ChallanModal plate={ocr.text} ownerName={db.owner?.name} />}
     </div>
   );
 }

@@ -116,7 +116,7 @@ export default function ScannerPage() {
   const [processing, setProcessing] = useState(false);
   const [steps, setSteps] = useState(null);
   const [capturedImage, setCapturedImage] = useState(null);
-  const { setScanResult, addHistory, scanResult, clearScan, openChallan } = useStore();
+  const { setScanResult, addHistory, scanResult, clearScan } = useStore();
 
   const runPipeline = useCallback(async (imageData) => {
     clearScan(); setSteps(null); setProcessing(true);
@@ -167,10 +167,6 @@ export default function ScannerPage() {
               <button onClick={() => window.print()} className="btn btn-ghost !text-[10px] px-4 py-2">
                 <svg width="12" height="12" className="mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
                 PRINT DOSSIER
-              </button>
-              <button onClick={openChallan} className="btn btn-cyan !text-[10px] px-4 py-2 hover:bg-cyan-500/20 text-white border-cyan-500">
-                <svg width="12" height="12" className="mr-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-                SUMMON CHALLAN PANEL
               </button>
             </>
           )}
